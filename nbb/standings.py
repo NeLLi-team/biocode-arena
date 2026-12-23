@@ -3,9 +3,11 @@
 import csv
 import hashlib
 import io
+import math
 import os
 import shutil
 import tempfile
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
@@ -13,10 +15,9 @@ from urllib.request import Request, urlopen
 DEFAULT_FEED_URL = "https://biocode-arena.com/api/rankings.csv"
 FEED_TIMEOUT_S = 60
 USER_AGENT = "biocode-arena-standings/1.0"
-TOP_QUALITY_MARGIN = 0.10
-SPEED_PATH_FACTOR = 5.0
-QUALITY_ERROR_REDUCTION = 0.10
-QUALITY_TIE_EPS = 1e-9
+SPEED_QUALITY_FACTOR = Decimal("0.90")
+SPEED_PATH_FACTOR = 2.0
+QUALITY_PATH_FACTOR = Decimal("1.05")
 
 
 class StandingsError(RuntimeError):
@@ -92,13 +93,7 @@ def parse_rankings_csv(text: str, bench: str, *, generated_at: str | None = None
                 "wall_s": wall if wall is not None and wall > 0 else None,
             }
         )
-    rows.sort(
-        key=lambda item: (
-            item["rank"],
-            -(item["combined"] if item["combined"] is not None else -1.0),
-            item["label"],
-        )
-    )
+    rows.sort(key=lambda item: item["rank"])
     return {"generated_at": generated_at, "bench": bench, "rows": rows}
 
 
@@ -122,48 +117,41 @@ def quality_placement(quality: float, rows: list[dict]) -> tuple[int, int]:
     return 1 + sum(score > quality for score in scores), len(scores) + 1
 
 
-def submission_quality_floor(rows: list[dict]) -> float | None:
-    """Return the minimum quality (within 10% of the category leader) for admission."""
-    qualities = [row["quality"] for row in rows if row.get("quality") is not None]
-    if not qualities:
+def _leader(rows: list[dict]) -> dict | None:
+    """Use the first published rank 1 row with its measured Quality."""
+    row = next((r for r in rows if r.get("rank") == 1), None)
+    if row is None or row.get("quality") is None or not 0 <= row["quality"] <= 100:
         return None
-    return max(qualities) * (1.0 - TOP_QUALITY_MARGIN)
+    return row
+
+
+def submission_quality_floor(rows: list[dict]) -> float | None:
+    """Return the speed path floor for the Combined leader."""
+    leader = _leader(rows)
+    if leader is None:
+        return None
+    return float(Decimal(str(leader["quality"])) * SPEED_QUALITY_FACTOR)
 
 
 def admission_targets(rows: list[dict]) -> dict | None:
-    """Compute the two-path listing thresholds from ranked category rows.
-
-    Speed path: quality >= 0.90 * Q_max and wall_s <= T_fastest / 5.
-    Quality path: quality >= Q_max + 0.10 * (100 - Q_max) and
-    wall_s <= fastest wall_s among rows at Q_max.
-    """
-    qualities = [row["quality"] for row in rows if row.get("quality") is not None]
-    if not qualities:
+    """Use the first rank 1 Software Ranking row for both paths."""
+    leader = _leader(rows)
+    if leader is None:
         return None
-    best_q = max(qualities)
-    timed = [
-        row["wall_s"]
-        for row in rows
-        if isinstance(row.get("wall_s"), (int, float)) and row["wall_s"] > 0
-    ]
-    fastest_wall = min(timed) if timed else None
-    best_q_timed = [
-        row["wall_s"]
-        for row in rows
-        if row.get("quality") is not None
-        and row["quality"] >= best_q - QUALITY_TIE_EPS
-        and isinstance(row.get("wall_s"), (int, float))
-        and row["wall_s"] > 0
-    ]
-    best_q_wall = min(best_q_timed) if best_q_timed else None
+    quality = leader["quality"]
+    wall = leader.get("wall_s")
+    if wall is None or not math.isfinite(wall) or wall <= 0:
+        return None
+    # Apply the factors to the published decimal score before comparing floats.
+    score = Decimal(str(quality))
     return {
-        "best_quality": best_q,
-        "speed_path_min_quality": best_q * (1.0 - TOP_QUALITY_MARGIN),
-        "speed_path_max_wall_s": (
-            fastest_wall / SPEED_PATH_FACTOR if fastest_wall is not None else None
+        "best_quality": quality,
+        "speed_path_min_quality": float(score * SPEED_QUALITY_FACTOR),
+        "speed_path_max_wall_s": wall / SPEED_PATH_FACTOR,
+        "quality_path_min_quality": (
+            min(100.0, float(QUALITY_PATH_FACTOR * score)) if quality < 100 else None
         ),
-        "quality_path_min_quality": best_q + QUALITY_ERROR_REDUCTION * (100.0 - best_q),
-        "quality_path_max_wall_s": best_q_wall,
+        "quality_path_max_wall_s": wall,
     }
 
 
@@ -173,33 +161,24 @@ def meets_listing_criteria(
     """Check whether (quality, wall_s) qualifies under the speed or quality path."""
     targets = admission_targets(rows)
     if targets is None:
-        return True, "no ranked baseline rows yet"
+        return False, "rank 1 by Combined needs both Quality and a positive wall time"
+    if not 0 <= quality <= 100:
+        return False, "Quality must be between 0 and 100"
     floor = targets["speed_path_min_quality"]
-    if quality + QUALITY_TIE_EPS < floor:
-        return False, f"quality below top 10% of leader ({quality:.2f} < {floor:.2f})"
-    if wall_s is None or wall_s <= 0:
+    if quality < floor:
+        return False, f"quality below 90% of leader ({quality:.12g} < {floor:.12g})"
+    if wall_s is None or not math.isfinite(wall_s) or wall_s <= 0:
         return False, "comparable reference wall_s is required for speed verification"
-    max_fast = targets["speed_path_max_wall_s"]
-    if max_fast is not None and wall_s <= max_fast + QUALITY_TIE_EPS:
-        return (
-            True,
-            f"meets speed path (quality {quality:.2f} >= {floor:.2f}, "
-            f"wall_s {wall_s:.2f} <= {max_fast:.2f})",
-        )
-    min_high_q = targets["quality_path_min_quality"]
-    max_best_q_wall = targets["quality_path_max_wall_s"]
+    target = targets["quality_path_min_quality"]
+    leader_time = targets["quality_path_max_wall_s"]
     if (
-        quality + QUALITY_TIE_EPS >= min_high_q
-        and max_best_q_wall is not None
-        and wall_s <= max_best_q_wall + QUALITY_TIE_EPS
+        target is not None
+        and quality > targets["best_quality"]
+        and quality >= target
+        and wall_s <= leader_time
     ):
-        return (
-            True,
-            f"meets quality path (quality {quality:.2f} >= {min_high_q:.2f}, "
-            f"wall_s {wall_s:.2f} <= {max_best_q_wall:.2f})",
-        )
-    return (
-        False,
-        f"misses both paths (speed path needs wall_s <= {max_fast}; "
-        f"quality path needs quality >= {min_high_q:.2f} and wall_s <= {max_best_q_wall})",
-    )
+        return True, f"meets quality path at quality {quality:.12g} in {wall_s:.12g}s"
+    max_fast = targets["speed_path_max_wall_s"]
+    if wall_s <= max_fast:
+        return True, f"meets speed path at quality {quality:.12g} in {wall_s:.12g}s"
+    return False, "misses the listing criteria. See --targets for the required scores"

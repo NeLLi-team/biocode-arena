@@ -3,6 +3,7 @@
 Bioinformatics benchmark harness for evaluating custom tools beside established
 software under fixed CPU, memory, and wall-time limits. Live leaderboards and
 submission intake are hosted at [biocode-arena.com](https://biocode-arena.com/).
+Coding agents can follow [AGENTS.md](AGENTS.md).
 
 ![BioCode Arena workflow](assets/workflow.svg)
 
@@ -16,7 +17,7 @@ submission intake are hosted at [biocode-arena.com](https://biocode-arena.com/).
 ## 1. Clone and install environments
 
 Install the harness environment plus one or more benchmark categories (`msa`
-and `orthologs` shown below):
+and `orthologs` shown below).
 
 ```bash
 git clone https://github.com/NeLLi-team/biocode-arena.git
@@ -27,13 +28,14 @@ export NBB_BWRAP="$PWD/.pixi/envs/default/bin/bwrap"
 pixi run --locked -e default python -m nbb doctor msa
 ```
 
-Category-specific extra environments when running local scorers:
 `variantcalling` also requires `-e variantcalling-happy`.
 
-## 2. Install benchmark datasets
+## 2. Download, install and verify the category benchmark
 
-List available categories and transfer sizes offline, then install and verify
-one or more categories:
+Every official entry needs the selected category's benchmark data. Check
+transfer sizes with `data list`. Run `data install` to download and prepare the
+data, then `data verify` to check the installation. Stop if verification fails.
+The example installs two categories. You can name just the one you need.
 
 ```bash
 pixi run --locked -e default python -m nbb data list
@@ -41,18 +43,18 @@ pixi run --locked -e default python -m nbb data install msa orthologs --output d
 pixi run --locked -e default python -m nbb data verify msa orthologs --output data
 ```
 
-Previously published datasets are fetched and postprocessed from their original
-upstream sources rather than redistributed. See [docs/datasets.md](docs/datasets.md)
+Some categories rebuild datasets from the original upstream sources.
+See [docs/datasets.md](docs/datasets.md)
 for all 70 ranked datasets, upstream recipes, and disk requirements. Never pass
 `$NBB_DATA/private/` to a tool under evaluation.
 
 ## 3. Benchmark your tool and create `biocode-arena.json`
 
 Read `benches/<category>/README.md` for the exact `run.sh` arguments, file
-formats, `tool.json` schema, and `NOTES.md` headings. Host your tool source
+formats, `tool.json` schema, and `NOTES.md` headings. Keep your tool source
 (<= 2 MiB, <= 256 regular files, no prebuilt binaries or external weights) in a
-subdirectory of your own public GitHub repository, then initialize, check, and
-validate the root descriptor:
+subdirectory of your own repository. Replace the example paths and builder
+details with your own. Run the full public self-test and validate the report.
 
 ```bash
 export NBB_DATA="$PWD/data/msa"
@@ -68,41 +70,64 @@ pixi run --locked -e msa python -m nbb check msa ~/fastalign/align --core \
 pixi run --locked -e default python -m nbb submission validate ~/fastalign/biocode-arena.json
 ```
 
-For upstream-rebuilt categories (`genecalling`, `readmapping`, `variantcalling`),
-also set `NBB_INTERNAL_DATA="$NBB_DATA"` and pass `--datasets <comma-list>`
-using the verified IDs printed by `nbb data verify`. To compare local runtime
-against an established baseline on the same host:
+A successful `check --core --report` runs the development and all public core
+cases and writes `self_test` into the root descriptor. Repeat the check and
+validation after any tool change. A development run or a selection made with
+`--datasets` cannot produce the submission report.
+
+For a separate timing comparison on the same machine, run a baseline.
 
 ```bash
 pixi run --locked -e msa python -m nbb baseline msa --tools mafft --tier easy
 ```
 
-## 4. Check listing criteria and submit
+## 4. Compare with the current leader
 
-Check current category thresholds against the live Software Ranking:
+Refresh the category's Software Ranking before submitting.
 
 ```bash
-pixi run --locked -e default python -m nbb standings msa --targets
+pixi run --locked -e default python -m nbb standings msa --top 1 --targets
 ```
 
-To qualify for an official External listing on the Software Ranking, a tool
-must pass `nbb check --core` and satisfy at least one of two criteria on the
-reference host against all complete ranked tools in its category:
+If the main site is unavailable, add
+`--feed https://biocode-arena.newlineages.com/api/rankings.csv` to use the
+official mirror.
 
-1. **Speed path:** Quality within 10% of the category leader
-   (`Quality >= 0.90 × Q_max`) and at least **5× faster**
-   (`wall_time <= T_fastest / 5`) than the fastest ranked tool.
-2. **Quality path:** Exceeds the highest Quality by at least **10%** of
-   remaining headroom (`Quality >= Q_max + 0.10 × (100 − Q_max)`) and runs at
-   least as fast (`wall_time <= T_best_quality`) as the fastest tool currently
-   at `Q_max`.
+Use Quality `Q` and total wall time in seconds `T` from **the same row, rank 1 by
+Combined**. An External listing requires a passing self-test and either of
+these results on the reference host.
 
-When public and official core panels match, submissions below `0.90 × Q_max`
-are rejected before reference-host evaluation.
+| Path | Minimum Quality (0 to 100) | Maximum wall time |
+| --- | --- | --- |
+| Quality | `min(100, 1.05 × Q)` and strictly above `Q` | `T` |
+| Speed | `0.90 × Q` | `T / 2` |
 
-Push `biocode-arena.json` and your tool directory to your public GitHub
-repository, copy the full 40-character commit SHA (`git rev-parse HEAD`), and
-submit it at [biocode-arena.com/submit](https://biocode-arena.com/submit).
+For a leader scoring 80 in 100 seconds, a 5% relative Quality gain means
+scoring at least 84 in at most 100 seconds. The speed path requires at
+least 72 in at most 50 seconds. If the leader scores 99, a score of 100
+in the same time qualifies. At a leader score of 100, only the speed
+path remains open.
+
+When public and official panels match, use `self_test.quality` and the sum
+of core `self_test.datasets` wall times (`wall_s`) for a local estimate.
+Replace these sample numbers with your measurements.
+
+```bash
+pixi run --locked -e default python -m nbb standings orthologs --top 1 --targets --quality 84 --wall-s 100
+```
+
+If the panels differ, as for `msa`, use `--targets` alone. A partial panel
+cannot predict official placement. Local timing is an estimate. The official
+run determines eligibility. If the leader lacks a recorded time, neither
+path can be verified.
+
+## 5. Submit the tested commit
+
+Submit only after the category benchmark and self-test pass. Check the
+criteria above before you request an official run. Push
+`biocode-arena.json` and your tool directory to your public GitHub
+repository, copy the full 40-character commit SHA (`git -C ~/fastalign rev-parse HEAD`), and
+submit it through [the official form](https://biocode-arena.newlineages.com/submit).
 
 ## Benchmark categories
 

@@ -44,7 +44,8 @@ def test_version_is_1_0():
     assert done.stdout.strip() == "nbb 1.0.0"
 
 
-def test_repo_structure_has_no_website_manuscript_or_agent_files():
+def test_public_repo_structure():
+    assert (ROOT / "AGENTS.md").is_file()
     benches = {p.parent.name for p in ROOT.glob("benches/*/bench.toml")}
     assert benches == EXPECTED_BENCHES
     for bench in EXPECTED_BENCHES:
@@ -53,7 +54,6 @@ def test_repo_structure_has_no_website_manuscript_or_agent_files():
         assert not (ROOT / "benches" / bench / "execution-profiles.json").exists()
     for absent in (
         "website",
-        "AGENTS.md",
         ".agents",
         "tasks",
         "KIT_SOURCE",
@@ -127,31 +127,93 @@ def test_rebuild_recipes_verify_offline(tmp_path):
 
 
 def test_csv_standings_and_two_path_listing_criteria():
-    sample_csv = "\n".join(
-        [
-            "ranking,category,rank,name,kind,model,developer,effort,combined,quality,speed,run_time_s",
-            "model,all,1,ModelA,model,model-a,Org,max,75.0,75.0,75.0,100.0",
-            "software,msa,,Leading SOTA,reference,,,,66.9,68.6,50.0,75898.5",
-            "software,msa,1,FastTool,ai,builder-x,Org,high,90.0,95.0,80.0,100.0",
-            "software,msa,2,SlowTool,ai,builder-y,Org,,88.0,95.0,40.0,200.0",
-            "software,msa,3,QuickBase,sota,,,,70.0,80.0,95.0,25.0",
-        ]
-    )
+    sample_csv = """\
+ranking,category,rank,name,kind,model,effort,combined,quality,speed,run_time_s
+model,all,1,ModelA,model,model-a,max,75.0,75.0,75.0,100.0
+software,msa,,Leading SOTA,reference,,,66.9,68.6,50.0,75898.5
+software,msa,1,FastTool,ai,builder-x,high,90.0,78.9,80.0,100.0
+software,msa,2,SlowTool,ai,builder-y,,88.0,95.0,40.0,200.0
+software,msa,3,QuickBase,sota,,,70.0,80.0,95.0,25.0
+"""
     parsed = standings.parse_rankings_csv(sample_csv, "msa")
     rows = parsed["rows"]
     assert len(rows) == 3
     assert rows[2]["kind"] == "established"
+    assert standings.submission_quality_floor(rows) == pytest.approx(71.01)
     targets = standings.admission_targets(rows)
     assert targets is not None
-    assert targets["speed_path_min_quality"] == pytest.approx(85.5)
-    assert targets["speed_path_max_wall_s"] == pytest.approx(5.0)
-    assert targets["quality_path_min_quality"] == pytest.approx(95.5)
-    assert targets["quality_path_max_wall_s"] == pytest.approx(100.0)
-    assert standings.meets_listing_criteria(86.0, 4.9, rows)[0]
-    assert not standings.meets_listing_criteria(86.0, 6.0, rows)[0]
-    assert standings.meets_listing_criteria(95.5, 100.0, rows)[0]
-    assert not standings.meets_listing_criteria(96.0, 101.0, rows)[0]
-    assert not standings.meets_listing_criteria(80.0, 1.0, rows)[0]
+    assert targets["speed_path_min_quality"] == pytest.approx(71.01)
+    assert targets["speed_path_max_wall_s"] == 50
+    assert targets["quality_path_min_quality"] == pytest.approx(82.845)
+    assert targets["quality_path_max_wall_s"] == 100
+    assert standings.meets_listing_criteria(71.01, 50, rows)[0]
+    assert standings.meets_listing_criteria(82.845, 100, rows)[0]
+    assert not standings.meets_listing_criteria(71, 50, rows)[0]
+    assert not standings.meets_listing_criteria(81, 50.01, rows)[0]
+    assert not standings.meets_listing_criteria(100, 100.01, rows)[0]
+    assert not standings.meets_listing_criteria(101, 10, rows)[0]
+    assert not standings.meets_listing_criteria(100, None, rows)[0]
+    assert not standings.meets_listing_criteria(100, 1, rows[1:])[0]
+    rows[0]["wall_s"] = None
+    assert standings.submission_quality_floor(rows) == 71.01
+    assert not standings.meets_listing_criteria(100, 1, rows)[0]
+
+
+@pytest.mark.parametrize(
+    ("leader", "target", "qualifies"),
+    [(80, 84, True), (99, 100, True), (100, 100, False), (0, 0, False)],
+)
+def test_quality_path_requires_gain(
+    leader: float, target: float, *, qualifies: bool
+) -> None:
+    """A capped target still needs a strict gain at equal runtime."""
+    rows = [{"rank": 1, "quality": leader, "wall_s": 100}]
+    assert standings.meets_listing_criteria(target, 100, rows)[0] is qualifies
+    assert not standings.meets_listing_criteria(target - 0.001, 100, rows)[0]
+    assert not standings.meets_listing_criteria(target - 1e-10, 100, rows)[0]
+    assert standings.meets_listing_criteria(target, 50, rows)[0]
+
+
+def test_tied_leaders_use_the_published_order() -> None:
+    """Keep the first published row even if the other name sorts first."""
+    text = (
+        "ranking,category,rank,name,combined,quality,run_time_s\n"
+        "software,msa,1,Zebra,80,80,100\n"
+        "software,msa,1,Apple,80,81,125\n"
+    )
+    rows = standings.parse_rankings_csv(text, "msa")["rows"]
+    assert standings.admission_targets(rows)["best_quality"] == 80
+
+
+def test_standings_cli_shows_exact_targets(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Show targets and compare measurements against the Combined leader."""
+    feed = tmp_path / "ranking.csv"
+    feed.write_text(
+        "ranking,category,rank,name,combined,quality,run_time_s\n"
+        "software,orthologs,1,Leader,80,78.9,100.1\n"
+        "software,orthologs,2,Other,70,98,10\n"
+    )
+    with pytest.raises(SystemExit) as stop:
+        cli.main(
+            [
+                "standings",
+                "orthologs",
+                "--feed",
+                str(feed),
+                "--targets",
+                "--quality",
+                "71.01",
+                "--wall-s",
+                "50.05",
+            ]
+        )
+    assert stop.value.code == 0
+    output = capsys.readouterr().out
+    assert "speed path: quality >= 71.01 and wall_s <= 50.05s" in output
+    assert "quality path: quality >= 82.845 and wall_s <= 100.1s" in output
+    assert "meets speed path" in output
 
 
 def test_no_private_website_manuscript_or_agent_leaks():
@@ -163,7 +225,6 @@ def test_no_private_website_manuscript_or_agent_leaks():
         "biocode-arena-bot",
         "bester-agentdash",
         "dori:ln009",
-        "AGENTS.md",
         "SKILL.md",
         "CODEX_HOME",
         "CLAUDE_CONFIG_DIR",

@@ -999,10 +999,13 @@ def cmd_standings(args: argparse.Namespace) -> int:
     print(f"feed {result['generated_at'] or 'unknown'} · sha256 {digest[:12]}")
     for row in rows[: args.top]:
         quality = "-" if row["quality"] is None else f"{row['quality']:.1f}"
-        scores = f"{row['combined']:5.1f}  {quality:>5}"
+        combined = "-" if row["combined"] is None else f"{row['combined']:.1f}"
+        scores = f"{combined:>5}  {quality:>5}"
         print(f"{row['rank']:>3d}  {scores}  {_standing_label(row)}")
     if rank is not None:
-        print(f"quality {args.quality:.1f} would rank {rank} of {ranked_of} by quality")
+        print(
+            f"quality {args.quality:.12g} would rank {rank} of {ranked_of} by quality"
+        )
         if getattr(args, "wall_s", None) is not None:
             eligible, reason = standings.meets_listing_criteria(
                 args.quality, args.wall_s, rows
@@ -1012,26 +1015,23 @@ def cmd_standings(args: argparse.Namespace) -> int:
     if getattr(args, "targets", False):
         targets = standings.admission_targets(rows)
         if targets is None:
-            print("listing targets: no ranked rows yet")
+            print("listing targets unavailable. Rank 1 needs Quality and wall time.")
         else:
-            fast = (
-                f"<= {targets['speed_path_max_wall_s']:.1f}s"
-                if targets["speed_path_max_wall_s"] is not None
-                else "n/a"
-            )
-            best_t = (
-                f"<= {targets['quality_path_max_wall_s']:.1f}s"
-                if targets["quality_path_max_wall_s"] is not None
-                else "n/a"
-            )
             print(
-                f"speed path: quality >= {targets['speed_path_min_quality']:.1f} "
-                f"and wall_s {fast}"
+                f"rank 1 by Combined: quality {targets['best_quality']:.12g} "
+                f"and wall_s {targets['quality_path_max_wall_s']:.12g}s"
             )
-            print(
-                f"quality path: quality >= {targets['quality_path_min_quality']:.1f} "
-                f"and wall_s {best_t}"
-            )
+            for path in ("quality", "speed"):
+                minimum = targets[f"{path}_path_min_quality"]
+                maximum = targets[f"{path}_path_max_wall_s"]
+                if minimum is None:
+                    print("quality path unavailable. The leader scores 100.")
+                    continue
+                operator = ">" if path == "quality" and minimum == 0 else ">="
+                print(
+                    f"{path} path: quality {operator} {minimum:.12g} "
+                    f"and wall_s <= {maximum:.12g}s"
+                )
     return 0
 
 
