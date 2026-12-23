@@ -9,13 +9,14 @@ import json
 import os
 import re
 import subprocess
-import tomllib
 from collections.abc import Callable
 from datetime import datetime, timezone
 from math import fsum
 from pathlib import Path
 
-from . import audit, bundle
+import tomllib
+
+from . import audit, bundle, distribution
 
 _CORE_TIERS_LINE = re.compile(
     r"^core_tiers: \[([^\]#\n]*)\][ \t]*(?:#.*)?$", re.MULTILINE
@@ -297,7 +298,7 @@ def _setting_value(
 def core_dataset_names(
     config: dict, tiers: list[str], *, include_internal: bool = False
 ) -> list[str]:
-    """Return the bench.toml datasets whose tier is in tiers, in file order."""
+    """Return the submission checker's cases or the full official panel."""
     return [
         name
         for name, entry in config.get("datasets", {}).items()
@@ -309,9 +310,16 @@ def core_dataset_names(
     ]
 
 
+def local_dataset_names(config: dict, tiers: list[str]) -> list[str]:
+    """Select only the ranked cases offered by the public installer."""
+    ranked = core_dataset_names(config, tiers, include_internal=True)
+    recipe = distribution.recipe_for(config["bench"]["name"])
+    return distribution.local_cases(config, ranked, recipe)
+
+
 def public_matches_official(config: dict, tiers: list[str]) -> bool:
     """Say whether the public score and official score cover the same cases."""
-    return core_dataset_names(config, tiers) == core_dataset_names(
+    return local_dataset_names(config, tiers) == core_dataset_names(
         config, tiers, include_internal=True
     )
 

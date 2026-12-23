@@ -1,47 +1,55 @@
 # Benchmark datasets
 
-BioCode Arena scores 70 ranked datasets across nine categories. Previously
-published datasets that can be downloaded and postprocessed deterministically
-from their original sources are rebuilt locally via pinned recipes in
-`kit/recipes/` instead of being redistributed. BioCode Arena-original datasets
-are hosted separately and remain private for now.
+[Back to the quickstart](../README.md#quickstart) · [Category specifications](../README.md#choose-a-category)
 
-## Category breakdown
+The public kit provides **36 of 70 ranked datasets**. The official leaderboard covers all 70. Download [leaderboard results](../README.md#download-results) separately to compare scores.
 
-| Category | Ranked | Upstream fetch + postprocess | Privately hosted | Hosted size |
-| --- | ---: | --- | --- | ---: |
-| `orthologs` | 6 | 6/6 (`YGOB`, `QfO`/Zenodo `10517603`, `Open_Orthobench`) | None | 0 B |
-| `variantcalling` | 9 | 9/9 (NIST GIAB, `brain-genomics-public`, ONT EPI2ME) | None | 0 B |
-| `readmapping` | 7 | 7/7 (deterministic simulation from NCBI RefSeq / UCSC / GIAB) | None | 0 B |
-| `binning` | 12 | 12/12 (GradeBins Zenodo `10.5281/zenodo.18840800`; recipe pending) | None | 0 B |
-| `msa` | 6 | 5/6 (`BAliBASE 3`, `PREFAB4`, `SABRE`, `OXBench`) | 1 (`jgi-protein-indels-v1`) | 0.25 MB |
-| `genecalling` | 6 | 4/6 (`isolates-legacy`, `isolates-verified`, `contigs`, `short-fragments`) | 2 (`soil-metag-long`, `soil-metag-diverse`) | 62.5 MB |
-| `homology` | 6 | 4/6 (`scope40-v2-heldout`, `mmseqs-{1m,sub,full}-v2-1k`) | 2 (`pfam38-twilight-multidom`, `alisim-remote-evol`) | 93.0 MB |
-| `phylo` | 9 | 2/9 (`sate-1000M1`, `ft2-aa1250`) + 1 empirical (`published-hard-empirical-phylogenies`) | 6 (`jgi-medium-*`, `jgi-hard-*`) | 106.5 MB |
-| `assembly` | 9 | 2/9 (`easy-short` PRJEB29504, `easy-long` PRJEB85558) | 7 (`medium-*` 3.15 GB; `synthetic-{500,1000}-*` 131.56 GB) | 134.71 GB |
-| **Total** | **70** | **51–52 of 70** | **18–19 of 70** | **134.97 GB** *(3.41 GB excl. 4 synthetic assembly sets)* |
-
-## Installing categories
+## Check coverage before installing
 
 ```bash
-pixi run --locked -e default python -m nbb data list
-pixi run --locked -e default python -m nbb data install msa orthologs genecalling --output data
-pixi run --locked -e default python -m nbb data verify msa orthologs genecalling --output data
+pixi run --locked python -m nbb data list
+pixi run --locked python -m nbb data list msa
 ```
 
-Each category installs into `<output>/<category>/` with inputs under
-`processed/<category>/` and evaluator references under `private/<category>/`.
-To inspect or run upstream recipes directly:
+The second command lists the available and missing dataset IDs for alignment. The prepared download includes two BAliBASE cases. The alignment leaderboard calls the JGI case `jgi-easy-protein-indels-v1`. Its dataset ID is `jgi-protein-indels-v1`, which the public kit omits.
+
+| Category | Local / ranked | Default source | Transfer |
+| --- | ---: | --- | ---: |
+| `assembly` | 2/9 | Prepared archive | 18.5 GB |
+| `binning` | 0/12 | Recipe pending | — |
+| `genecalling` | 4/6 | Original sources | 41.5 MB |
+| `homology` | 4/6 | Original sources | 5.5 GB |
+| `msa` | 2/6 | Prepared archive | 37.2 MB |
+| `orthologs` | 6/6 | Original sources | 1.3 GB |
+| `phylo` | 2/9 | Prepared archive | 110.4 MB |
+| `readmapping` | 7/7 | Original sources | 876.2 MB |
+| `variantcalling` | 9/9 | Original sources | 24.0 GB |
+
+Transfer size excludes environments, unpacked files and temporary space. For local rebuilds, allow about 1 GB for gene calling, 5 GB for orthologs, 25 GB each for homology and read mapping, and 50 GB for variant calling. Read mapping and variant calling can take hours.
+
+## Install one or more categories
+
+Run these commands from the kit root. Replace the category names in all three commands to change the selection. For variant calling, add `-e variantcalling-happy` to `pixi install`. Leave binning out until its recipe is available.
 
 ```bash
-pixi run --locked -e default python kit/recipes/rebuild.py --list
-pixi run --locked -e genecalling python kit/recipes/rebuild.py --run genecalling --data-root data/genecalling
+pixi install --locked -e default -e agent-cpu -e msa -e orthologs
+pixi run --locked python -m nbb data install msa orthologs --output data
+pixi run --locked python -m nbb data verify msa orthologs --output data
 ```
 
-## Disk and runtime notes (upstream rebuilds)
+Each category has its own directory under `data/`. For example, `data/msa/processed/msa/` contains the alignment inputs and `data/msa/private/msa/` holds the evaluator references. Give the tool only the inputs selected by the harness. Keep the entire `private/` directory out of the tool's reach.
 
-- `genecalling` (4/6): ~42 MB download, ~1 GB free disk, minutes.
-- `orthologs` (6/6): ~1.3 GB download, ~5 GB free disk, minutes.
-- `homology` (4/6): ~5.5 GB download (Steinegger Lab AWS Open Data, CC BY 4.0), ~25 GB free disk.
-- `readmapping` (7/7): ~876 MB download, ~25 GB free disk; `dmel-hifi` (`pbccs`) takes ~2 hours on 8 CPUs.
-- `variantcalling` (9/9): ~24 GB download, ~50 GB free disk, several hours for chromosome slicing and indexing.
+Set `NBB_DATA` to the category root before running `doctor` or `check`. Use the [environment variables from the quickstart](../README.md#1-install-and-verify-the-data) for the sandbox.
+
+```bash
+export NBB_DATA="$PWD/data/msa"
+pixi run --locked python -m nbb doctor msa
+```
+
+## Interpret a local report
+
+For **gene calling, read mapping and variant calling**, use the local report for development. The submission checker expects different case IDs in these categories. Local validation alone cannot establish that the submission checker will accept the report.
+
+`nbb check --core` runs the development example and the available ranked datasets compatible with the tool. Use `nbb data verify` before checking a tool. Review `self_test.datasets` and `self_test.configuration_exclusions` in the descriptor afterward.
+
+Only compare Quality against the leaderboard when all ranked IDs match. Use `nbb standings CATEGORY --top 1 --targets` without `--quality` to inspect the leader for an incomplete panel. A verified partial installation can still support development.

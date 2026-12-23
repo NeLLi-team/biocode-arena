@@ -1,9 +1,9 @@
 # Contribute a tool
 
-Work from the [quickstart](README.md) and the selected `benches/<category>/README.md`. Run commands from this kit. Write the tool in the contributor’s repository.
+Follow the [quickstart](README.md#quickstart) from the kit root. Write the tool in a separate repository and follow its [category specification](README.md#choose-a-category).
 
-1. Install the locked environments and selected datasets. Stop if `nbb data verify` fails. Give the tool only the inputs supplied by the harness. Keep reference answers private.
-2. Record actual builders, effort, harness versions, data and budget with `nbb submission init`. Repeat `nbb check --core --report` and `nbb submission validate` after every edit.
-3. Fetch [rankings](https://biocode-arena.com/api/rankings.csv) and the [manifest](https://biocode-arena.com/api/release.json). Verify the CSV against `sha256["api/rankings.csv"]`. Check [run coverage](https://biocode-arena.com/api/results.json) for the same release.
-4. Run `nbb standings CATEGORY --feed rankings.csv --top 1 --targets`. Use `--json` separately for machine-readable rows. Compare both [thresholds](README.md#3-compare-and-submit) with the same Combined leader. Report release ID, coverage, Quality and total seconds. Flag missing times or different panels.
-5. Stop if comparable results miss both thresholds. Show the user the report, comparison, repository and full commit SHA. Obtain explicit permission before publishing source or [submitting](https://biocode-arena.com/submit).
+1. Inspect `nbb data list CATEGORY` and [coverage](docs/datasets.md). Install the locked environments and data. Stop on any verification failure. Give the tool only the inputs selected by the harness. Keep evaluator answers private.
+2. Use `nbb submission init` once. Record the actual builders, effort, harness versions, data and budget. After every edit, run `nbb check --core --report` and `nbb submission validate` as shown in the quickstart.
+3. Choose one [release](README.md#download-results). Verify the SHA-256 of `rankings.csv` against `sha256["api/rankings.csv"]` in `release.json`. Check that `results.json` has the same release ID and verify its digest too.
+4. Run `nbb standings CATEGORY --feed rankings.csv --top 1 --targets`. Use `--json` separately for machine-readable rows. Report the release ID, dataset IDs, exclusions, Quality and summed core seconds. Flag missing times, unenforced limits or panel differences.
+5. Check the [submission limits](docs/datasets.md#interpret-a-local-report). Keep development-only reports local. Compare both [thresholds](README.md#3-compare-and-submit) against the same Combined leader only for comparable results. Stop if comparable results miss both thresholds. Show the user your report, repository and full commit SHA. Obtain explicit permission before publishing source or [submitting](https://biocode-arena.com/submit).

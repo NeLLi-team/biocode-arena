@@ -2,7 +2,6 @@
 
 import argparse
 import gzip
-import json
 import os
 import subprocess
 import sys
@@ -13,27 +12,10 @@ from pathlib import Path
 
 from kit.recipes import rebuild
 
-from . import bundle, cli, datamap, runner, selfscore
+from . import bundle, cli, datamap, distribution, runner, selfscore
 from .cli import DEFAULT_DATA_URL, DataPins, _human_size, _install_bundle
+from .distribution import PREPARED
 from .paths import ROOT, data_dir
-
-# Transport metadata for reviewed archives containing current ranked cases.
-# Each pair is the independent canonical manifest SHA-256 and total part bytes.
-# The data-map conformance test checks membership and digests without a network.
-PREPARED = {
-    "assembly-public-20261125-v1": (
-        "fc595943d62f46c191df44dde29fb5be4a39c91c34dbc42e873bc69ce0d17cdb",
-        18530129920,
-    ),
-    "msa-public-20261125-v1": (
-        "cc8968b9577deba7e06270fbf5a7e87f99a8cb718ccfbb73eba25ba186a6db81",
-        37201920,
-    ),
-    "phylo-public-20261125-v1": (
-        "2f8648c5c25d5df513faadc1f11d7e15ba2d199df49fa25bdf090ce746171c1c",
-        110407680,
-    ),
-}
 
 # This transport is limited to the preview. Keep the harness release and
 # official evaluation definitions intact until the archive is published.
@@ -97,36 +79,17 @@ def panels(category: str | None) -> list[Panel]:
     if category is not None and category not in configs:
         raise ValueError(f"unknown category {category!r}, run nbb data list")
     tiers = selfscore.read_core_tiers(ROOT / "config/policy.yaml")
-    recipes = json.loads((rebuild.RECIPES / "public-rebuild-recipes.json").read_bytes())
     result = []
     for bench in [category] if category else configs:
         config = configs[bench]
         ranked = selfscore.core_dataset_names(config, tiers, include_internal=True)
-        recipe = recipes.get(bench, {})
+        recipe = distribution.recipe_for(bench)
         release = (
             ORTHOLOGS.release
             if bench == "orthologs"
             else config["bench"].get("data_release", "")
         )
-        available = []
-        for name in ranked:
-            row = config["datasets"][name]
-            if (
-                row.get("distribution") not in {"public", "internal"}
-                or (
-                    row["distribution"] == "internal"
-                    and row.get("release_history")
-                    != "no_pinned_release_rebuild_from_upstream"
-                )
-                or row.get("preparation") == "staged"
-                or row.get("release_history") == "operator_only"
-                or row.get("origin_label") == "Source unconfirmed"
-            ):
-                continue
-            if (recipe and name in recipe["datasets"]) or (
-                not recipe and release in PREPARED and row["distribution"] == "public"
-            ):
-                available.append(name)
+        available = distribution.local_cases(config, ranked, recipe)
         panel = Panel(bench, config, ranked, available, recipe, release)
         if recipe:
             rebuild.stage_definition(bench, recipe, panel.rows)

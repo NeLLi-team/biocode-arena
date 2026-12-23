@@ -1,12 +1,79 @@
 """Dataset release membership and selection of the separate operator installation."""
 
+import json
 import os
 from fnmatch import fnmatchcase
 from pathlib import Path
 
 import tomllib
 
+from kit.recipes import rebuild
+
 ROOT = Path(__file__).resolve().parents[1]
+
+# Transport metadata for reviewed archives containing current ranked cases.
+# Each pair is the independent canonical manifest SHA-256 and total part bytes.
+# The data-map conformance test checks membership and digests without a network.
+PREPARED = {
+    "assembly-public-20261125-v1": (
+        "fc595943d62f46c191df44dde29fb5be4a39c91c34dbc42e873bc69ce0d17cdb",
+        18530129920,
+    ),
+    "msa-public-20261125-v1": (
+        "cc8968b9577deba7e06270fbf5a7e87f99a8cb718ccfbb73eba25ba186a6db81",
+        37201920,
+    ),
+    "phylo-public-20261125-v1": (
+        "2f8648c5c25d5df513faadc1f11d7e15ba2d199df49fa25bdf090ce746171c1c",
+        110407680,
+    ),
+}
+
+
+def recipe_for(bench: str) -> dict:
+    """Read the pinned source definitions for installation and local tests."""
+    recipes = rebuild.RECIPES / "public-rebuild-recipes.json"
+    return json.loads(recipes.read_bytes()).get(bench, {})
+
+
+def local_cases(config: dict, ranked: list[str], recipe: dict) -> list[str]:
+    """Intersect the ranked panel with the public transport in policy order."""
+    prepared = config["bench"].get("data_release") in PREPARED
+    available = []
+    for name in ranked:
+        row = config["datasets"][name]
+        if (
+            row.get("preparation") == "staged"
+            or row.get("release_history") == "operator_only"
+            or row.get("origin_label") == "Source unconfirmed"
+        ):
+            continue
+        public = row.get("distribution") == "public"
+        rebuildable = (
+            row.get("distribution") == "internal"
+            and row.get("release_history") == "no_pinned_release_rebuild_from_upstream"
+        )
+        if recipe:
+            if (public or rebuildable) and name in recipe["datasets"]:
+                available.append(name)
+        elif public and prepared:
+            available.append(name)
+    return available
+
+
+def rebuilt_cases(root: Path, bench: str, names: list[str]) -> bool:
+    """Require completed receipts in a dedicated local rebuild directory."""
+    try:
+        rebuild.check_operator_overlap(root.resolve())
+        cases = json.loads((root / rebuild.MARKER).read_bytes())["cases"]
+        for name in names:
+            files = cases.get(f"{bench}/{name}")
+            if not isinstance(files, dict) or not files:
+                return False
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+    return True
+
 
 # File layouts of the public evaluator and tool contracts, relative to a case.
 # Item names consume one path component. Wildcards never cross directories.

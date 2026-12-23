@@ -1,24 +1,34 @@
-# BioCode Arena
+# BioCode Arena contributor kit
 
-Test your software against established tools and AI submissions in nine bioinformatics categories.
+Test your tool locally and compare it with established software and AI submissions across nine bioinformatics categories. Submit a GitHub commit for an official run.
 
-[Leaderboard](https://biocode-arena.com/) · [Submit](https://biocode-arena.com/submit) · [Agent guide](AGENTS.md) · [Datasets and disk space](docs/datasets.md)
+[Quickstart](#quickstart) · [Guide for AI agents](AGENTS.md) · [Leaderboard](https://biocode-arena.com/) · [Download results](#download-results) · [Submit a tool](https://biocode-arena.com/submit)
 
-## Download results
-[Download a fixed snapshot](https://github.com/NeLLi-team/biocode-arena/releases/tag/standings-5a91bdce68e5) with checksums, or use the live files below.
+![Choose a category and install its data, run the local checks, then submit a commit for evaluation.](assets/workflow.svg)
 
-| File | Use it to |
-| --- | --- |
-| [Rankings CSV](https://biocode-arena.com/api/rankings.csv) · [Mirror](https://biocode-arena.newlineages.com/api/rankings.csv) | Compare Quality, Speed, Combined, runtime and coverage |
-| [Results JSON](https://biocode-arena.com/api/results.json) | Inspect individual runs, tools, datasets and scoring rules |
-| [Overview JSON](https://biocode-arena.com/api/overview.json) | Read model summaries and category scores |
-| [Release manifest](https://biocode-arena.com/api/release.json) | Check the release ID and SHA-256 hashes |
+## Choose a category
 
-## 1. Set up a category
+Choose a specification for inputs, outputs and scoring. **Local / ranked** shows how many ranked datasets the kit can install. [Dataset guide and disk space](docs/datasets.md)
 
-Use x86-64 Linux, [Pixi](https://pixi.sh/latest/installation/) 0.72+ and bubblewrap. Enforced limits need a systemd user session with cgroup v2 memory delegation. For a local test without these limits, add `--unenforced` to `nbb check`.
+| Specification | CLI name | Local / ranked | Primary metric |
+| --- | --- | ---: | --- |
+| [Genome assembly](benches/assembly/README.md) | `assembly` | 2/9 | Assembly quality |
+| [Metagenome binning](benches/binning/README.md) | `binning` | 0/12 | GradeBins normalized score |
+| [Gene calling](benches/genecalling/README.md) | `genecalling` | 4/6 | Exact CDS F1 |
+| [Homology search](benches/homology/README.md) | `homology` | 4/6 | Family AUC1 |
+| [Multiple sequence alignment](benches/msa/README.md) | `msa` | 2/6 | Total-column score |
+| [Ortholog inference](benches/orthologs/README.md) | `orthologs` | 6/6 | Weighted pair F1 |
+| [Phylogenetic inference](benches/phylo/README.md) | `phylo` | 2/9 | Split recall and, where applicable, focal quartet recovery |
+| [Read mapping](benches/readmapping/README.md) | `readmapping` | 7/7 | All-placement F1 |
+| [Variant calling](benches/variantcalling/README.md) | `variantcalling` | 9/9 | Mean SNP and INDEL F1 |
 
-The example uses ortholog inference, with all six ranked datasets available locally.
+> **Local testing only** for gene calling, read mapping and variant calling. The submission checker currently expects different datasets for these three categories. Binning has no public download yet.
+
+## Quickstart
+
+Use x86-64 Linux and [Pixi](https://pixi.sh/latest/installation/) 0.72 or later. This example uses **ortholog inference**. Allow about 5 GB for its six ranked datasets. Run commands from the kit root.
+
+### 1. Install and verify the data
 
 ```bash
 git clone https://github.com/NeLLi-team/biocode-arena.git
@@ -27,66 +37,67 @@ pixi install --locked -e default -e agent-cpu -e orthologs
 export NBB_AGENT_ENV="$PWD/.pixi/envs/agent-cpu"
 export NBB_BWRAP="$PWD/.pixi/envs/default/bin/bwrap"
 export NBB_DATA="$PWD/data/orthologs"
-pixi run --locked python -m nbb data list
 pixi run --locked python -m nbb data install orthologs --output data
 pixi run --locked python -m nbb data verify orthologs --output data
 pixi run --locked python -m nbb doctor orthologs
 ```
 
-For multiple categories, install each Pixi environment and list the categories together in both data commands, e.g. `msa orthologs`. Set `NBB_DATA` per category. Variant calling also needs `-e variantcalling-happy`.
+Look for `orthologs verified 6/6 ranked IDs`. Bubblewrap must work on your host. Resource caps need a systemd user session with cgroup v2 memory delegation. If only the caps are unavailable, add `--unenforced` to `nbb check` for local testing.
 
-## 2. Test your tool
+### 2. Test your tool
 
-Follow the [category spec](#categories). Put executable `run.sh`, optional offline `build.sh`, `tool.json`, `NOTES.md` and source in one directory (256 files, 2 MiB total). Exclude binaries and external weights. Keep `$NBB_DATA/private/` inaccessible to your tool.
+Keep your source in a separate repository. Follow the [ortholog specification](benches/orthologs/README.md) for `run.sh`, `tool.json` and `NOTES.md`. Make `run.sh` executable. An offline `build.sh` is optional. The tool directory can contain up to 256 files and 2 MiB of source. Exclude binaries and pretrained weights.
 
-From the kit root, substitute your actual paths and development details.
+Choose a lowercase tool name and replace the paths, builder and development details below with your own. Run `submission init` once.
 
 ```bash
-pixi run --locked python -m nbb submission init orthologs MyOrtho \
+pixi run --locked python -m nbb submission init orthologs my-ortho \
   --repo ~/my-ortho --tool-path orthologs \
   --builder "MODEL:EFFORT" --harness "HARNESS@VERSION" \
   --budget-h 3 --used-h 2.5 --net api-only --data "public development set" --license MIT
+```
+
+Run both commands after every edit. The check writes the local scores into `biocode-arena.json`.
+
+```bash
 pixi run --locked -e orthologs python -m nbb check orthologs ~/my-ortho/orthologs \
   --core --report ~/my-ortho/biocode-arena.json
 pixi run --locked python -m nbb submission validate ~/my-ortho/biocode-arena.json
 ```
 
-Repeat the full check and validation after each tool edit.
-
-## 3. Compare and submit
+### 3. Compare and submit
 
 ```bash
 pixi run --locked python -m nbb standings orthologs --top 1 --targets
-# With a saved CSV, replace 84 and 100 with your Quality and total seconds.
+```
+
+Both thresholds use the **same tool ranked first by Combined**. Use its Quality **Q** and total wall time **T**. On the reference host, meet both conditions in either row.
+
+| Path | Required Quality | Maximum wall time |
+| --- | --- | --- |
+| Higher quality | At least `min(100, 1.05 × Q)` and strictly above Q | T |
+| Faster execution | At least `0.90 × Q` | T / 2 |
+
+Compare `self_test.quality` and the sum of core `wall_s` only if the datasets match and every time is measured. Local comparisons are estimates. The official run determines eligibility.
+
+Commit `biocode-arena.json` at the root of your public GitHub repository alongside the tool directory. [Submit your repository URL and full commit SHA](https://biocode-arena.com/submit).
+
+## Download results
+
+[Download a fixed snapshot with checksums](https://github.com/NeLLi-team/biocode-arena/releases/tag/standings-5a91bdce68e5) for reproducible comparisons. For the current leaderboard, use the live files below.
+
+| Live file | Contents |
+| --- | --- |
+| [Rankings CSV](https://biocode-arena.com/api/rankings.csv) · [Mirror](https://biocode-arena.newlineages.com/api/rankings.csv) | Quality, Speed, Combined, total time and coverage |
+| [Overview JSON](https://biocode-arena.com/api/overview.json) | Model summaries and category scores |
+| [Results JSON](https://biocode-arena.com/api/results.json) | Individual runs, software, datasets and scoring rules |
+| [Release manifest](https://biocode-arena.com/api/release.json) | Release ID and SHA-256 hashes |
+
+To compare against a saved `rankings.csv`, replace the sample Quality and total seconds with your measurements.
+
+```bash
 pixi run --locked python -m nbb standings orthologs --feed rankings.csv \
   --quality 84 --wall-s 100 --targets
 ```
 
-Use Quality **Q** and wall time **T** from the **same tool ranked first by Combined**. Meet either threshold on the reference host.
-
-| Path | Minimum Quality | Maximum wall time |
-| --- | --- | --- |
-| Quality | `min(100, 1.05 × Q)` and strictly above Q | T |
-| Speed | `0.90 × Q` | T / 2 |
-
-Compare `self_test.quality` and summed core `wall_s` only on matching panels with measured times. Local comparisons are estimates. The official run decides eligibility.
-
-Commit `biocode-arena.json` at your public repository root alongside the tool directory. [Submit the repository and full commit SHA](https://biocode-arena.com/submit).
-
-## Categories
-
-| Category | Spec | Primary metric |
-| --- | --- | --- |
-| `assembly` | [benches/assembly/README.md](benches/assembly/README.md) | Assembly quality |
-| `binning` | [benches/binning/README.md](benches/binning/README.md) | GradeBins normalized score |
-| `genecalling` | [benches/genecalling/README.md](benches/genecalling/README.md) | Exact CDS F1 |
-| `homology` | [benches/homology/README.md](benches/homology/README.md) | Family AUC1 |
-| `msa` | [benches/msa/README.md](benches/msa/README.md) | Total-column score (TC) |
-| `orthologs` | [benches/orthologs/README.md](benches/orthologs/README.md) | Weighted pair F1 |
-| `phylo` | [benches/phylo/README.md](benches/phylo/README.md) | Split recall + focal quartet |
-| `readmapping` | [benches/readmapping/README.md](benches/readmapping/README.md) | All-placement F1 |
-| `variantcalling` | [benches/variantcalling/README.md](benches/variantcalling/README.md) | Mean SNP + INDEL F1 |
-
-## License
-
-BSD-3-Clause-LBNL. See [LICENSE](LICENSE).
+[BSD-3-Clause-LBNL license](LICENSE)

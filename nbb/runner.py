@@ -1393,7 +1393,18 @@ def select_datasets(args: argparse.Namespace, config: dict) -> list:
             raise SystemExit(f"{name!r} belongs to a retired phylogeny panel")
         if d is None:
             raise SystemExit(f"dataset {name!r} not in bench.toml")
-        if d.get("distribution") in {"internal", "hold"}:
+        if (
+            d.get("distribution") == "internal"
+            and distribution.operator_root(args.bench) is None
+            and distribution.local_cases(
+                config, [name], distribution.recipe_for(args.bench)
+            )
+            and distribution.rebuilt_cases(
+                data_dir(bench=args.bench), args.bench, [name]
+            )
+        ):
+            root, source = data_dir(bench=args.bench), args.bench
+        elif d.get("distribution") in {"internal", "hold"}:
             operator = distribution.operator_root(args.bench)
             if operator is None:
                 message = "operator data require NBB_INTERNAL_DATA"

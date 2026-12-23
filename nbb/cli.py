@@ -2,7 +2,6 @@
 
 import argparse
 import contextlib
-import functools
 import itertools
 import json
 import os
@@ -13,8 +12,6 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import time
-from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
@@ -23,7 +20,6 @@ import tomllib
 from . import (
     __version__,
     audit,
-    builder_policy,
     bundle,
     capabilities,
     distribution,
@@ -34,24 +30,14 @@ from . import (
     standings,
     submission,
 )
-from .capabilities import (
-    READ_CATEGORIES,
-    READ_TECHNOLOGIES,
-    SEQUENCE_TYPES,
-    normalize_capabilities,
-)
 from .paths import (
-    EXIT_DEV_PREFLIGHT_FAILED,
     EXIT_SETUP,
     ROOT,
     data_dir,
-    record_path,
     resolve_record_path,
-    results_dir,
     work_dir,
 )
 from .resources import (
-    GpuBusyError,
     ResourceClass,
     parse_class_option,
     resolve_gpu_uuid,
@@ -460,33 +446,38 @@ def _core_names(bench: str, config: dict, datasets: str | None = None) -> list[s
     reader, because a category environment has no YAML parser.
     """
     policy = ROOT / "config" / "policy.yaml"
-    eligible = selfscore.core_dataset_names(
-        config, selfscore.read_core_tiers(policy), include_internal=datasets is not None
+    operator = distribution.operator_root(bench)
+    tiers = selfscore.read_core_tiers(policy)
+    eligible = (
+        selfscore.core_dataset_names(config, tiers, include_internal=True)
+        if operator is not None and datasets is not None
+        else selfscore.local_dataset_names(config, tiers)
     )
+    if not eligible:
+        raise ValueError(f"{bench} has no ranked datasets available in this kit")
     names = eligible
     if datasets is not None:
         names = [name.strip() for name in datasets.split(",")]
-        if len(set(names)) != len(names) or any(name not in eligible for name in names):
-            raise ValueError("--datasets requires distinct canonical core case names")
+        if len(set(names)) != len(names) or not set(names).issubset(eligible):
+            raise ValueError("--datasets needs distinct available ranked IDs")
+    if operator is not None:
         for name in names:
             visibility = config["datasets"][name].get("distribution", "public")
             if visibility not in {"internal", "public"}:
                 raise ValueError(f"{name}: dataset is not released for replay")
-            if visibility == "internal" and distribution.operator_root(bench) is None:
-                raise capabilities.ConfigurationHoldError(
-                    f"{name}: operator data require NBB_INTERNAL_DATA"
-                )
-    if not names:
-        raise ValueError(f"{bench} has no dataset in a core tier")
+            if datasets is None and visibility == "internal":
+                raise ValueError("Unset NBB_INTERNAL_DATA for a local check")
+    elif distribution.recipe_for(bench) and not distribution.rebuilt_cases(
+        data_dir(bench=bench), bench, names
+    ):
+        raise ValueError(f"Incomplete public rebuild. Run nbb data verify {bench}")
     for name in names:
         selected = runner.select_datasets(
             argparse.Namespace(bench=bench, datasets=name), config
         )
         path = selected[0][1]
         if not runner.has_run_inputs(path, config["bench"]["run_inputs"]):
-            raise ValueError(
-                f"no data for core dataset {name} at {path}: run nbb fetch {bench}"
-            )
+            raise ValueError(f"Missing {name} at {path}. Run nbb data install {bench}")
     return names
 
 
@@ -706,11 +697,7 @@ def _policy_core_classes(bench: str, core_names: list[str]) -> dict[str, Resourc
     """
     policy = ROOT / "config" / "policy.yaml"
     classes = selfscore.read_cpu_classes(policy, bench, socket.gethostname())
-    with (ROOT / "benches" / bench / "bench.toml").open("rb") as stream:
-        entries = tomllib.load(stream)["datasets"]
     for name in core_names:
-        if name not in classes and entries[name].get("public_check"):
-            classes[name] = parse_class_option(None).id()
         if name not in classes:
             raise ValueError(
                 f"the policy has no CPU class for {bench}/{name}; pass --class"
@@ -751,17 +738,13 @@ def _unenforceable(classes: list[ResourceClass]) -> list[str]:
 
 def _local_rebuild_cases(bench: str, datasets: str) -> bool:
     """Recognize named cases in the dedicated root used by a local rebuild."""
-    root = data_dir(bench=bench).resolve()
-    if distribution.operator_root(bench) != root:
+    if distribution.operator_root(bench) is not None:
         return False
-    marker = root / ".nbb/public-rebuild.json"
-    if not marker.is_file():
+    names = [name.strip() for name in datasets.split(",")]
+    recipe = distribution.recipe_for(bench)
+    if not recipe or not set(names).issubset(recipe["datasets"]):
         return False
-    try:
-        cases = json.loads(marker.read_bytes())["cases"]
-        return all(cases.get(f"{bench}/{name.strip()}") for name in datasets.split(","))
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return False
+    return distribution.rebuilt_cases(data_dir(bench=bench), bench, names)
 
 
 def _check_setup(args: argparse.Namespace, tool_dir: Path) -> str | None:
@@ -1010,8 +993,8 @@ def cmd_standings(args: argparse.Namespace) -> int:
             eligible, reason = standings.meets_listing_criteria(
                 args.quality, args.wall_s, rows
             )
-            verdict = "eligible" if eligible else "not eligible"
-            print(f"submission check: {verdict} ({reason})")
+            verdict = "meets threshold" if eligible else "below threshold"
+            print(f"local estimate: {verdict} ({reason})")
     if getattr(args, "targets", False):
         targets = standings.admission_targets(rows)
         if targets is None:
@@ -1106,11 +1089,16 @@ def _doctor_data_status(
         if not dev_set
         else any((r / "processed" / bench / "dev" / dev_set).is_dir() for r in roots)
     )
-    expected = (
-        selfscore.core_dataset_names(config, policy_tiers, include_internal=True)
-        if policy_tiers is not None
-        else list(config.get("datasets", {}))
-    )
+    if policy_tiers is None:
+        expected = list(config.get("datasets", {}))
+    elif operator is not None:
+        expected = selfscore.core_dataset_names(
+            config, policy_tiers, include_internal=True
+        )
+    else:
+        expected = selfscore.local_dataset_names(config, policy_tiers)
+    if not expected:
+        return False, "no ranked datasets available in this kit"
     proc_present = {
         name
         for name in expected
@@ -1481,7 +1469,11 @@ def main(argv=None):
     p.add_argument("tool_dir", metavar="TOOL_DIR")
     p.add_argument("--class", dest="class_", help="resource class to enforce (default 8c-64g@<this host>)")
     selection = p.add_mutually_exclusive_group()
-    selection.add_argument("--core", action="store_true", help="run dev plus every public core dataset")
+    selection.add_argument(
+        "--core",
+        action="store_true",
+        help="run dev plus ranked datasets available through nbb data install",
+    )
     selection.add_argument("--datasets", metavar="CASE[,CASE...]", help="score named cases after dev")
     p.add_argument("--json", action="store_true", help="print one JSON summary line")
     p.add_argument("--report", metavar="DESCRIPTOR", help="write self_test into biocode-arena.json and validate")

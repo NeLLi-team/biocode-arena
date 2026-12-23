@@ -281,10 +281,18 @@ def problems(
     return found
 
 
-def warnings(descriptor: dict, tool_dir: Path, bench: str) -> list[str]:  # noqa: ARG001  # same arguments as problems()
+def warnings(descriptor: dict, tool_dir: Path, bench: str) -> list[str]:
     """Return audit findings that a reviewer should read but that do not block."""
-    flags = _audit_flags(Path(tool_dir), _bench_config(bench))
-    return [_describe(flag) for flag in flags if flag["check"] in WARNING_CHECKS]
+    config = _bench_config(bench)
+    flags = _audit_flags(Path(tool_dir), config)
+    messages = [_describe(flag) for flag in flags if flag["check"] in WARNING_CHECKS]
+    test = descriptor.get("self_test", {})
+    if isinstance(test, dict) and _report_panel(config, test)[1]:
+        messages.append(
+            "Local report only. The submission checker expects different dataset IDs "
+            "for this category."
+        )
+    return messages
 
 
 def _bench_config(bench: str) -> dict:
@@ -722,6 +730,26 @@ def _quality_problems(
     ]
 
 
+def _report_panel(config: dict, test: dict) -> tuple[list[str], bool]:
+    """Preserve submission checks and identify reports from a distinct local panel."""
+    tiers = selfscore.read_core_tiers(ROOT / "config" / "policy.yaml")
+    intake = selfscore.core_dataset_names(config, tiers)
+    local = selfscore.local_dataset_names(config, tiers)
+    scores = test.get("datasets", {})
+    excluded = test.get("configuration_exclusions", [])
+    if (
+        not local
+        or local == intake
+        or (
+            isinstance(scores, dict)
+            and isinstance(excluded, list)
+            and all(name in scores or name in excluded for name in intake)
+        )
+    ):
+        return intake, False
+    return local, True
+
+
 def _self_test_problems(descriptor: dict, tool_dir: Path, config: dict) -> list[str]:
     if "self_test" not in descriptor:
         return ["self_test is missing; run nbb check --core --report DESCRIPTOR"]
@@ -737,8 +765,7 @@ def _self_test_problems(descriptor: dict, tool_dir: Path, config: dict) -> list[
             "re-run nbb check --core --report after the last change"
         )
     try:
-        policy = ROOT / "config" / "policy.yaml"
-        core = selfscore.core_dataset_names(config, selfscore.read_core_tiers(policy))
+        core, local_only = _report_panel(config, test)
     except (OSError, ValueError) as error:
         return [*found, f"cannot read the core datasets: {error}"]
     exclusions = test.get("configuration_exclusions", [])
@@ -765,6 +792,11 @@ def _self_test_problems(descriptor: dict, tool_dir: Path, config: dict) -> list[
             )
     datasets = test.get("datasets")
     scored = datasets if isinstance(datasets, dict) else {}
+    if local_only:
+        found += [
+            f"self_test.datasets has an unexpected dataset {name}"
+            for name in sorted(scored.keys() - set(core))
+        ]
     found += [
         f"self_test.datasets is missing core dataset {name}"
         for name in core
