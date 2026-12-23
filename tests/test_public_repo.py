@@ -182,7 +182,9 @@ def test_tied_leaders_use_the_published_order() -> None:
         "software,msa,1,Apple,80,81,125\n"
     )
     rows = standings.parse_rankings_csv(text, "msa")["rows"]
-    assert standings.admission_targets(rows)["best_quality"] == 80
+    targets = standings.admission_targets(rows)
+    assert targets is not None
+    assert targets["best_quality"] == 80
 
 
 def test_standings_cli_shows_exact_targets(

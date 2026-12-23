@@ -73,7 +73,7 @@ def parse_rankings_csv(text: str, bench: str, *, generated_at: str | None = None
     reader = csv.DictReader(io.StringIO(text))
     if not reader.fieldnames or "ranking" not in reader.fieldnames or "category" not in reader.fieldnames:
         raise StandingsError("feed is not a BioCode Arena rankings.csv file")
-    rows = []
+    rows: list[dict] = []
     for raw in reader:
         if raw.get("ranking") != "software" or raw.get("category") != bench:
             continue
