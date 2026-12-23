@@ -21,13 +21,13 @@ def test_category_guides_match_installer() -> None:
     readme = (ROOT / "README.md").read_text()
     guide = (ROOT / "docs/datasets.md").read_text()
     for panel in PANELS:
-        label = f"`{panel.bench}` | {panel.coverage} |"
+        label = f"`{panel.bench}` | **{panel.coverage}** ·"
         assert readme.count(label) == guide.count(label) == 1
         assert f"](benches/{panel.bench}/README.md)" in readme
         if panel.available:
             source, size = panel.transfer()
             source = "Prepared archive" if source == "Prepared" else source
-            assert f"{label} {source} | {cli._human_size(size)} |" in guide
+            assert f"{label} {source} · {cli._human_size(size)} |" in guide
     local = sum(len(panel.available) for panel in PANELS)
     ranked = sum(len(panel.ranked) for panel in PANELS)
     assert f"{local} of {ranked} ranked datasets" in guide

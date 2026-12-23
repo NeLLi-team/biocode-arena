@@ -2,25 +2,25 @@
 
 Test your tool locally and compare it with established software and AI submissions across nine bioinformatics categories. Submit a GitHub commit for an official run.
 
-[Quickstart](#quickstart) · [Guide for AI agents](AGENTS.md) · [Leaderboard](https://biocode-arena.com/) · [Download results](#download-results) · [Submit a tool](https://biocode-arena.com/submit)
+[Quickstart](#quickstart) · [For AI agents](AGENTS.md) · [Leaderboard](https://biocode-arena.com/) · [Download results](#download-results) · [Submit](https://biocode-arena.com/submit)
 
 ![Choose a category and install its data, run the local checks, then submit a commit for evaluation.](assets/workflow.svg)
 
 ## Choose a category
 
-Choose a specification for inputs, outputs and scoring. **Local / ranked** shows how many ranked datasets the kit can install. [Dataset guide and disk space](docs/datasets.md)
+Open a specification for inputs and outputs. **Coverage** shows how many ranked datasets the kit can install. [Dataset guide and disk space](docs/datasets.md)
 
-| Specification | CLI name | Local / ranked | Primary metric |
-| --- | --- | ---: | --- |
-| [Genome assembly](benches/assembly/README.md) | `assembly` | 2/9 | Assembly quality |
-| [Metagenome binning](benches/binning/README.md) | `binning` | 0/12 | GradeBins normalized score |
-| [Gene calling](benches/genecalling/README.md) | `genecalling` | 4/6 | Exact CDS F1 |
-| [Homology search](benches/homology/README.md) | `homology` | 4/6 | Family AUC1 |
-| [Multiple sequence alignment](benches/msa/README.md) | `msa` | 2/6 | Total-column score |
-| [Ortholog inference](benches/orthologs/README.md) | `orthologs` | 6/6 | Weighted pair F1 |
-| [Phylogenetic inference](benches/phylo/README.md) | `phylo` | 2/9 | Split recall and, where applicable, focal quartet recovery |
-| [Read mapping](benches/readmapping/README.md) | `readmapping` | 7/7 | All-placement F1 |
-| [Variant calling](benches/variantcalling/README.md) | `variantcalling` | 9/9 | Mean SNP and INDEL F1 |
+| Category and CLI name | Coverage and metric |
+| --- | --- |
+| [Genome assembly](benches/assembly/README.md) `assembly` | **2/9** · Assembly quality |
+| [Metagenome binning](benches/binning/README.md) `binning` | **0/12** · GradeBins normalized score |
+| [Gene calling](benches/genecalling/README.md) `genecalling` | **4/6** · Exact CDS F1 |
+| [Homology search](benches/homology/README.md) `homology` | **4/6** · Family AUC1 |
+| [Multiple sequence alignment](benches/msa/README.md) `msa` | **2/6** · Total-column score |
+| [Ortholog inference](benches/orthologs/README.md) `orthologs` | **6/6** · Weighted pair F1 |
+| [Phylogenetic inference](benches/phylo/README.md) `phylo` | **2/9** · Split recall, plus focal quartet recovery on JGI cases |
+| [Read mapping](benches/readmapping/README.md) `readmapping` | **7/7** · All-placement F1 |
+| [Variant calling](benches/variantcalling/README.md) `variantcalling` | **9/9** · Mean SNP and INDEL F1 |
 
 > **Local testing only** for gene calling, read mapping and variant calling. The submission checker currently expects different datasets for these three categories. Binning has no public download yet.
 
@@ -35,14 +35,15 @@ git clone https://github.com/NeLLi-team/biocode-arena.git
 cd biocode-arena
 pixi install --locked -e default -e agent-cpu -e orthologs
 export NBB_AGENT_ENV="$PWD/.pixi/envs/agent-cpu"
-export NBB_BWRAP="$PWD/.pixi/envs/default/bin/bwrap"
 export NBB_DATA="$PWD/data/orthologs"
 pixi run --locked python -m nbb data install orthologs --output data
 pixi run --locked python -m nbb data verify orthologs --output data
 pixi run --locked python -m nbb doctor orthologs
 ```
 
-Look for `orthologs verified 6/6 ranked IDs`. Bubblewrap must work on your host. Resource caps need a systemd user session with cgroup v2 memory delegation. If only the caps are unavailable, add `--unenforced` to `nbb check` for local testing.
+Look for `orthologs verified 6/6 ranked IDs`. Check that `doctor` reports `ok` for the Bubblewrap sandbox. The kit prefers `/usr/bin/bwrap` when installed. If the sandbox fails, check for an old `NBB_BWRAP` override and rerun `doctor`.
+
+Resource caps need a systemd user session with cgroup v2 memory delegation. If only the caps are unavailable, add `--unenforced` to `nbb check` for local testing.
 
 ### 2. Test your tool
 

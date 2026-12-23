@@ -13,17 +13,17 @@ pixi run --locked python -m nbb data list msa
 
 The second command lists the available and missing dataset IDs for alignment. The prepared download includes two BAliBASE cases. The alignment leaderboard calls the JGI case `jgi-easy-protein-indels-v1`. Its dataset ID is `jgi-protein-indels-v1`, which the public kit omits.
 
-| Category | Local / ranked | Default source | Transfer |
-| --- | ---: | --- | ---: |
-| `assembly` | 2/9 | Prepared archive | 18.5 GB |
-| `binning` | 0/12 | Recipe pending | — |
-| `genecalling` | 4/6 | Original sources | 41.5 MB |
-| `homology` | 4/6 | Original sources | 5.5 GB |
-| `msa` | 2/6 | Prepared archive | 37.2 MB |
-| `orthologs` | 6/6 | Original sources | 1.3 GB |
-| `phylo` | 2/9 | Prepared archive | 110.4 MB |
-| `readmapping` | 7/7 | Original sources | 876.2 MB |
-| `variantcalling` | 9/9 | Original sources | 24.0 GB |
+| Category | Coverage and download |
+| --- | --- |
+| `assembly` | **2/9** · Prepared archive · 18.5 GB |
+| `binning` | **0/12** · Recipe pending |
+| `genecalling` | **4/6** · Original sources · 41.5 MB |
+| `homology` | **4/6** · Original sources · 5.5 GB |
+| `msa` | **2/6** · Prepared archive · 37.2 MB |
+| `orthologs` | **6/6** · Original sources · 1.3 GB |
+| `phylo` | **2/9** · Prepared archive · 110.4 MB |
+| `readmapping` | **7/7** · Original sources · 876.2 MB |
+| `variantcalling` | **9/9** · Original sources · 24.0 GB |
 
 Transfer size excludes environments, unpacked files and temporary space. For local rebuilds, allow about 1 GB for gene calling, 5 GB for orthologs, 25 GB each for homology and read mapping, and 50 GB for variant calling. Read mapping and variant calling can take hours.
 
@@ -39,7 +39,7 @@ pixi run --locked python -m nbb data verify msa orthologs --output data
 
 Each category has its own directory under `data/`. For example, `data/msa/processed/msa/` contains the alignment inputs and `data/msa/private/msa/` holds the evaluator references. Give the tool only the inputs selected by the harness. Keep the entire `private/` directory out of the tool's reach.
 
-Set `NBB_DATA` to the category root before running `doctor` or `check`. Use the [environment variables from the quickstart](../README.md#1-install-and-verify-the-data) for the sandbox.
+Set `NBB_DATA` to the category root before running `doctor` or `check`. Set `NBB_AGENT_ENV` as shown in the [quickstart](../README.md#1-install-and-verify-the-data).
 
 ```bash
 export NBB_DATA="$PWD/data/msa"
