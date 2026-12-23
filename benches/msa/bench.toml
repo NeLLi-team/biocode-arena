@@ -1,0 +1,205 @@
+[bench]
+name = "msa"
+env = "msa"
+contract = "run.sh <in.fasta> <out.afa> <threads>"
+tool_dir = "align"
+run_inputs = ["in.fasta"]
+out_name = "out.afa"
+dev_set = "mini"
+dev_set_v2 = "mini-disjoint-v2"
+dev_manifest_v2_sha256 = "dfe3f3ecd6115144cb6c85a5311341d15f53143a57e47b937ea5a8e2ea83a997"
+primary_metric = "tc"
+scoring_version = "1.3.0"
+data_release = "msa-public-20261125-v1"
+data_catalog_sha256 = "c81c4fa753d15ca7234ee2833a1c133779a0ca62216df7f13cd46dfbe2ad26f2"
+data_evaluator_sha256 = "2615e6be366ef608a9faeeec0b276b38cc2d02afa32e78a6ddc45551cf198dc7"
+banned = ["mafft", "muscle", "clustalo", "clustalw", "famsa", "kalign", "aries", "run_aries", "tcoffee", "t_coffee", "probcons", "mafft-linsi", "upp", "magus", "learnmsa", "twilight"]
+report_metrics = [{key = "tc", label = "Total-column score (TC)", direction = "higher", fmt = ".4f", primary = true}, {key = "reverse_sp", label = "Reverse sum of pairs", direction = "higher", fmt = ".4f"}, {key = "sp", label = "Sum of pairs (SP)", direction = "higher", fmt = ".4f"}, {key = "n_families", label = "Families", direction = "nominal", fmt = "int"}, {key = "cols_ref", label = "Reference columns", direction = "nominal", fmt = "int"}]
+
+[datasets]
+
+[datasets.balibase-rv11-rv12]
+family_count = 82
+origin_label = "Published"
+distribution = "public"
+release_history = "public_input_and_evaluator_parts"
+tier = "easy"
+parent_group = "balibase"
+ranking_weight = 0.03333333333333333
+cap_s = 600
+mem_gb = 32
+items = true
+source_urls = ["https://drive5.com/bench/bench.tar.gz", "https://bigest-icube.fr/balibase/BalibaseDownload/BAliBASE_R1-5.tar.gz"]
+source_bytes = [21414017, 10874227]
+source_sha256 = ["0728653fd132b96a019c189f92a3fb8829fbb5971d43884199af0fe1b1afa436", "5378cf4e2e0741f788a0175d4fcb78c54387102b243e8de16c5e2cafed928190"]
+citation = "Thompson JD, Koehl P, Ripp R, Poch O (2005) BAliBASE 3.0: latest developments of the multiple sequence alignment benchmark. Proteins 61:127-136. doi:10.1002/prot.20527; uniform-FASTA copies: Edgar RC (2010) Quality measures for protein alignment benchmarks. Nucleic Acids Res 38:2145-2153. doi:10.1093/nar/gkp1196"
+license = "BAliBASE 3 is freely distributed by its authors (bigest-icube.fr); drive5 bench collection distributed by R. Edgar for benchmark use"
+notes = "82 full-length BAliBASE 3 families from RV11 (<20% identity) and RV12 (20–40% identity), with 4 to 34 sequences per family. Only uppercase reference core columns are scored. Inputs and references come from the drive5 bench1.0/bali3 distribution (two upstream bb3_release differences are documented in workflow/01_fetch_prepare.py)."
+
+[datasets.balibase-rv20-rv50]
+origin_label = "Published"
+distribution = "public"
+release_history = "public_input_and_evaluator_parts"
+tier = "medium"
+parent_group = "balibase"
+ranking_weight = 0.1
+cap_s = 3600
+mem_gb = 64
+items = true
+source_urls = ["https://drive5.com/bench/bench.tar.gz", "https://bigest-icube.fr/balibase/BalibaseDownload/BAliBASE_R1-5.tar.gz"]
+source_bytes = [21414017, 10874227]
+source_sha256 = ["0728653fd132b96a019c189f92a3fb8829fbb5971d43884199af0fe1b1afa436", "5378cf4e2e0741f788a0175d4fcb78c54387102b243e8de16c5e2cafed928190"]
+citation = "Thompson JD, Koehl P, Ripp R, Poch O (2005) BAliBASE 3.0: latest developments of the multiple sequence alignment benchmark. Proteins 61:127-136. doi:10.1002/prot.20527; uniform-FASTA copies: Edgar RC (2010) Quality measures for protein alignment benchmarks. Nucleic Acids Res 38:2145-2153. doi:10.1093/nar/gkp1196"
+license = "BAliBASE 3 is freely distributed by its authors (bigest-icube.fr); drive5 bench collection distributed by R. Edgar for benchmark use"
+notes = "136 full-length BAliBASE 3 families from RV20 (families with orphans), RV30 (divergent subfamilies), RV40 (terminal extensions) and RV50 (internal insertions), with 6 to 142 sequences per family. Only uppercase reference core columns are scored; inputs and references come from the drive5 bench1.0/bali3 distribution."
+
+[datasets.quantest2]
+label = "QuanTest2 (retired)"
+origin_label = "Published"
+distribution = "public"
+release_history = "public_input_and_evaluator_parts"
+tier = "diagnostic"
+parent_group = "quantest2"
+ranking_weight = 0.0
+cap_s = 600
+mem_gb = 64
+items = true
+source_urls = ["https://codeload.github.com/wym6912/QuanTest2/tar.gz/494f7e845245be12d14980c6a595afb13b6d9b45"]
+source_bytes = [10850506]
+source_sha256 = ["ffcee15d0a7a27d8924afc40b9d7070c42cd387fd373d59871c5f3189809bff6"]
+citation = "Sievers F, Higgins DG (2020) QuanTest2: benchmarking multiple sequence alignments using secondary structure prediction. Bioinformatics 36:90-95. doi:10.1093/bioinformatics/btz552. Data mirror: wym6912/QuanTest2 revision 494f7e845245be12d14980c6a595afb13b6d9b45."
+license = "Public QuanTest2 benchmark data; the mirror declares no license."
+notes = "151 families of 1000 protein sequences, including AhpC-TSA with U residues from Test_hasunknown. TC and SP use the supplied uppercase subset reference alignments, not the secondary-structure prediction score. Prepared by workflow/02_quantest2.py; references remain private."
+
+[datasets.jgi-protein-indels-v1]
+distribution = "internal"
+preparation = "staged"
+label = "jgi-easy-protein-indels-v1"
+origin_label = "JGI"
+release_history = "operator_only"
+tier = "easy"
+parent_group = "jgi-protein-indels-v1"
+ranking_weight = 0.06666666666666667
+cap_s = 900
+mem_gb = 32
+items = true
+type = "aa"
+public_notes = "Twelve private synthetic protein families with simulated indels."
+
+[datasets.prefab4]
+distribution = "internal"
+preparation = "staged"
+label = "PREFAB4"
+origin_label = "Published"
+release_history = "public_input_and_evaluator_parts"
+tier = "hard"
+parent_group = "prefab4"
+ranking_weight = 0.3
+cap_s = 600
+mem_gb = 64
+items = true
+type = "aa"
+citation = "Edgar RC (2010) Quality measures for protein alignment benchmarks. Nucleic Acids Research 38:2145-2153. doi:10.1093/nar/gkp1196. drive5 bench1.0/prefab4."
+public_notes = "1681 PREFAB4 protein families. TC and SP use the uppercase reference core and are averaged across families."
+
+[datasets.sabre]
+distribution = "internal"
+preparation = "staged"
+label = "SABRE"
+origin_label = "Published"
+release_history = "public_input_and_evaluator_parts"
+tier = "hard"
+parent_group = "sabre"
+ranking_weight = 0.3
+cap_s = 600
+mem_gb = 64
+items = true
+type = "aa"
+citation = "Edgar RC (2010) Quality measures for protein alignment benchmarks. Nucleic Acids Research 38:2145-2153. doi:10.1093/nar/gkp1196. drive5 bench1.0/sabre."
+public_notes = "423 SABRE protein families. TC and SP use the uppercase reference core and are averaged across families."
+
+[datasets.oxbench]
+distribution = "internal"
+preparation = "staged"
+label = "OXBench"
+origin_label = "Published"
+release_history = "public_input_and_evaluator_parts"
+tier = "medium"
+parent_group = "oxbench"
+ranking_weight = 0.2
+cap_s = 600
+mem_gb = 64
+items = true
+type = "aa"
+citation = "Edgar RC (2010) Quality measures for protein alignment benchmarks. Nucleic Acids Research 38:2145-2153. doi:10.1093/nar/gkp1196. drive5 bench1.0/ox."
+public_notes = "395 OXBench protein families. TC and SP use the uppercase reference core and are averaged across families."
+
+[tools]
+
+[tools.mafft]
+package = "mafft"
+gpu = false
+method_family = "mafft"
+b_voter = true
+runtime_reference = "cpu"
+
+[tools.muscle]
+package = "muscle"
+gpu = false
+method_family = "muscle"
+b_voter = true
+runtime_reference = false
+
+[tools.clustalo]
+package = "clustalo"
+gpu = false
+method_family = "clustalo"
+b_voter = true
+runtime_reference = false
+
+[tools.supalign-cpu]
+package = "supalign"
+version = "0.1.1+55ec0d74"
+gpu = false
+method_family = "supalign"
+b_voter = false
+runtime_reference = false
+
+[tools.supalign-teacher-gpu]
+package = "supalign"
+version = "0.1.1+55ec0d74"
+gpu = true
+method_family = "supalign"
+b_voter = false
+runtime_reference = false
+
+[tools.supalign-student-gpu]
+package = "supalign"
+version = "0.1.1+55ec0d74"
+gpu = true
+method_family = "supalign"
+b_voter = false
+runtime_reference = false
+
+[tools.famsa]
+package = "famsa"
+gpu = false
+method_family = "famsa"
+b_voter = true
+runtime_reference = false
+
+[tools.kalign]
+package = "kalign3"
+gpu = false
+method_family = "kalign"
+b_voter = true
+runtime_reference = false
+
+[tools.aries]
+package = "aries"
+version = "0.1.0+891571bd"
+env = "msa-aries"
+gpu = true
+method_family = "aries"
+b_voter = true
+runtime_reference = "gpu"

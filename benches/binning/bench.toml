@@ -1,0 +1,484 @@
+[bench]
+scoring_version = "4.0.0"
+name = "binning"
+env = "binning"
+contract = "run.sh <contigs.fna> <depth.tsv> <bams_manifest> <out.tsv> <threads>"
+tool_dir = "binner"
+run_inputs = ["contigs.fna", "depth.tsv", "bams"]
+out_name = "bins.tsv"
+dev_set = "mini"
+dev_set_v2 = "mini-disjoint-v2"
+dev_manifest_v2_sha256 = "8526c6774a195964c1fee25306d440e8178de2a08c6a2661eeae58cc7cf4b279"
+primary_metric = "normalized_total_score"
+data_release = "binning-public-20261125-v1"
+data_catalog_sha256 = "297b5db2498ba1d1ac8776313ec084989410e69b97d03642e95cda3be5bccf37"
+data_evaluator_sha256 = "ac1d40295f34036a104bcbf480156ab3f1381808aed45a77106fe073f16b5d99"
+banned = ["metabat2", "metabat", "runMetaBat.sh", "concoct", "quickbin.sh", "SemiBin2", "SemiBin", "semibin", "vamb", "comebin", "run_comebin.sh", "maxbin2", "run_MaxBin.pl", "metabinner", "das_tool", "DAS_Tool", "metawrap", "metacoag", "rosella", "binny", "graphbin", "metadecoder", "metacat"]
+report_metrics = [{key = "normalized_total_score", label = "GradeBins quality", direction = "higher", fmt = ".5f", primary = true}, {key = "clean_hq_recovery", label = "Clean HQ per source", direction = "higher", fmt = ".4f"}, {key = "contamination_score_pct", label = "Contamination (% of eligible bp)", direction = "lower", fmt = ".4f"}, {key = "foreign_assigned_pct", label = "Foreign (% of eligible assigned bp)", direction = "lower", fmt = ".4f"}, {key = "sequence_recovery_pct", label = "Assigned (% of eligible bp)", direction = "higher", fmt = ".2f"}, {key = "completeness_score_pct", label = "GradeBins completeness (%)", direction = "higher", fmt = ".2f"}, {key = "pessimistic_normalized_total_score", label = "Quality charging unknown bp as foreign", direction = "higher", fmt = ".5f"}, {key = "missing_loss_points", label = "Missing loss (points)", direction = "lower", fmt = ".2f"}, {key = "split_loss_points", label = "Split loss (points)", direction = "lower", fmt = ".2f"}, {key = "contamination_loss_points", label = "Contamination loss (points)", direction = "lower", fmt = ".2f"}, {key = "hq_recovery_200kb", label = "HQ recovery at 200 kb", direction = "higher", fmt = ".4f"}, {key = "hq_recovery_strict_bound", label = "HQ recovery under strict contamination bound", direction = "higher", fmt = ".4f"}, {key = "singleton_bin_hq_count", label = "HQ genomes with one bin per contig", direction = "nominal", fmt = "int"}, {key = "hq_bins_per_genome", label = "HQ bins per genome", direction = "higher", fmt = ".3f", primary = false}, {key = "hq_contiguity_per_genome", label = "Contiguous HQ recovery", direction = "higher", fmt = ".4f", primary = false}, {key = "hq_contigs_median", label = "Median HQ bin contigs", direction = "lower", fmt = ".1f", primary = false}, {key = "hq_bases_median", label = "Median HQ bin bases", direction = "higher", fmt = "int", primary = false}, {key = "hq_n50_median", label = "Median HQ bin N50 (bp)", direction = "higher", fmt = "int", primary = false}, {key = "bins_high", label = "HQ bins", direction = "higher", fmt = "int", primary = false}, {key = "bins_medium", label = "MQ bins", direction = "higher", fmt = "int", primary = false}, {key = "bins_low", label = "LQ bins", direction = "nominal", fmt = "int", primary = false}, {key = "bins_chimeric", label = "Chimeric bins", direction = "lower", fmt = "int", primary = false}, {key = "overshoot_pooled_pct", label = "Overshoot %", direction = "lower", fmt = ".2f", primary = false}, {key = "missing_pooled_pct", label = "Missing %", direction = "lower", fmt = ".2f", primary = false}, {key = "n_bins_emitted", label = "Emitted bins", direction = "nominal", fmt = "int", primary = false}, {key = "n_bins_scored", label = "Scored bins (GradeBins v4)", direction = "nominal", fmt = "int", primary = false}, {key = "v3_n_bins_scored", label = "Scored bins (v3)", direction = "nominal", fmt = "int", primary = false}, {key = "n_genomes", label = "Truth genomes (GradeBins v4)", direction = "nominal", fmt = "int", primary = false}, {key = "v3_n_genomes", label = "Truth genomes (v3)", direction = "nominal", fmt = "int", primary = false}, {key = "genomes_with_a_bin", label = "Assigned genomes", direction = "nominal", fmt = "int", primary = false}, {key = "overshoot_mean_pct", label = "Overshoot mean %", direction = "lower", fmt = ".2f", primary = false}, {key = "overshoot_median_pct", label = "Overshoot median %", direction = "lower", fmt = ".2f", primary = false}, {key = "overshoot_p90_pct", label = "Overshoot p90 %", direction = "lower", fmt = ".2f", primary = false}, {key = "overshoot_p99_pct", label = "Overshoot p99 %", direction = "lower", fmt = ".2f", primary = false}, {key = "overshoot_max_pct", label = "Overshoot max %", direction = "lower", fmt = ".2f", primary = false}, {key = "missing_mean_pct", label = "Missing mean %", direction = "lower", fmt = ".2f", primary = false}, {key = "missing_median_pct", label = "Missing median %", direction = "lower", fmt = ".2f", primary = false}, {key = "missing_p90_pct", label = "Missing p90 %", direction = "lower", fmt = ".2f", primary = false}, {key = "missing_p99_pct", label = "Missing p99 %", direction = "lower", fmt = ".2f", primary = false}, {key = "missing_max_pct", label = "Missing max %", direction = "lower", fmt = ".2f", primary = false}]
+
+[bench.tracks]
+v1-il-one = ["v1-il-one"]
+v1-il-four = ["v1-il-four"]
+v1-hifi-one = ["v1-hifi-one"]
+v1-hifi-four = ["v1-hifi-four"]
+
+[datasets]
+
+[datasets.il-easy-one]
+tier = "easy"
+parent_group = "cal50"
+ranking_weight = 0.025
+tags = ["v1-il-one"]
+origin_label = "Published"
+distribution = "public"
+release_history = "operator_only"
+preparation = "staged"
+preparation_version = "binning-panel-v1"
+cap_s = 3600
+mem_gb = 64
+citation = "GradeBins preprint https://doi.org/10.64898/2026.03.11.709163 and source data https://doi.org/10.5281/zenodo.18840800"
+license = "CC BY 4.0"
+notes = "Illumina, 1 BAM(s) (s01). 50 sources, 6845 contigs, 206356969 assembly bp, 10074972 alignment records, 747307048 processed bytes. Processed manifest SHA-256 7718ae186585c492ec7460cab68b51c9e0503ddbcb68d8d843f0a061ca834242. Truth SHA-256 25cde3999ca78dfefd30677b8a8941a5b5f844573a6190335af9fcd3e0c205ee."
+
+[datasets.il-easy-four]
+tier = "easy"
+parent_group = "cal50"
+ranking_weight = 0.025
+tags = ["v1-il-four"]
+origin_label = "Published"
+distribution = "public"
+release_history = "operator_only"
+preparation = "staged"
+preparation_version = "binning-panel-v1"
+cap_s = 3600
+mem_gb = 64
+citation = "GradeBins preprint https://doi.org/10.64898/2026.03.11.709163 and source data https://doi.org/10.5281/zenodo.18840800"
+license = "CC BY 4.0"
+notes = "Illumina, 4 BAM(s) (s01,s02,s03,s04). 50 sources, 6845 contigs, 206356969 assembly bp, 35084494 alignment records, 2147908578 processed bytes. Processed manifest SHA-256 43ade08cb05589466cf2a5afdbe78747fe173a4c2f889b4aa79c5285790b29f4. Truth SHA-256 25cde3999ca78dfefd30677b8a8941a5b5f844573a6190335af9fcd3e0c205ee."
+
+[datasets.hifi-easy-one]
+tier = "easy"
+parent_group = "cal50"
+ranking_weight = 0.025
+tags = ["v1-hifi-one"]
+origin_label = "Published"
+distribution = "public"
+release_history = "operator_only"
+preparation = "staged"
+preparation_version = "binning-panel-v1"
+cap_s = 3600
+mem_gb = 64
+citation = "GradeBins preprint https://doi.org/10.64898/2026.03.11.709163 and source data https://doi.org/10.5281/zenodo.18840800"
+license = "CC BY 4.0"
+notes = "PacBio HiFi-like, 1 BAM(s) (s01). 50 sources, 6845 contigs, 206356969 assembly bp, 122083 alignment records, 560738415 processed bytes. Processed manifest SHA-256 ef7d9485ef00f9dff9d8ab9ea50400d56e73c6a8c260924ffcbc2801b7ea3a95. Truth SHA-256 25cde3999ca78dfefd30677b8a8941a5b5f844573a6190335af9fcd3e0c205ee."
+
+[datasets.hifi-easy-four]
+tier = "easy"
+parent_group = "cal50"
+ranking_weight = 0.025
+tags = ["v1-hifi-four"]
+origin_label = "Published"
+distribution = "public"
+release_history = "operator_only"
+preparation = "staged"
+preparation_version = "binning-panel-v1"
+cap_s = 3600
+mem_gb = 64
+citation = "GradeBins preprint https://doi.org/10.64898/2026.03.11.709163 and source data https://doi.org/10.5281/zenodo.18840800"
+license = "CC BY 4.0"
+notes = "PacBio HiFi-like, 4 BAM(s) (s01,s02,s03,s04). 50 sources, 6845 contigs, 206356969 assembly bp, 438210 alignment records, 1442537307 processed bytes. Processed manifest SHA-256 4e268cf74e891828b1423e283f9426fdc13925cf5af171df542f2b32e99cfa0e. Truth SHA-256 25cde3999ca78dfefd30677b8a8941a5b5f844573a6190335af9fcd3e0c205ee."
+
+[datasets.il-medium-one]
+tier = "medium"
+parent_group = "cal100"
+ranking_weight = 0.075
+tags = ["v1-il-one"]
+origin_label = "Published"
+distribution = "public"
+release_history = "operator_only"
+preparation = "staged"
+preparation_version = "binning-panel-v1"
+cap_s = 10800
+mem_gb = 64
+citation = "GradeBins preprint https://doi.org/10.64898/2026.03.11.709163 and source data https://doi.org/10.5281/zenodo.18840800"
+license = "CC BY 4.0"
+notes = "Illumina, 1 BAM(s) (s01). 100 sources, 15325 contigs, 377032098 assembly bp, 12416068 alignment records, 1094031879 processed bytes. Processed manifest SHA-256 bfbc8585ff5daf6fae85e1673a796152384c622589a0418a9ee0c59729f9791f. Truth SHA-256 00d7015fe207156db7395af19a31c98aa01ef4dbd7a49bdb79a626aa8c10dcee."
+
+[datasets.il-medium-four]
+tier = "medium"
+parent_group = "cal100"
+ranking_weight = 0.075
+tags = ["v1-il-four"]
+origin_label = "Published"
+distribution = "public"
+release_history = "operator_only"
+preparation = "staged"
+preparation_version = "binning-panel-v1"
+cap_s = 10800
+mem_gb = 64
+citation = "GradeBins preprint https://doi.org/10.64898/2026.03.11.709163 and source data https://doi.org/10.5281/zenodo.18840800"
+license = "CC BY 4.0"
+notes = "Illumina, 4 BAM(s) (s01,s02,s03,s04). 100 sources, 15325 contigs, 377032098 assembly bp, 58746680 alignment records, 3688420466 processed bytes. Processed manifest SHA-256 e65aa1a108743ec5d3be52e221c9090fb0771700923c4df965bb76b5bebac464. Truth SHA-256 00d7015fe207156db7395af19a31c98aa01ef4dbd7a49bdb79a626aa8c10dcee."
+
+[datasets.hifi-medium-one]
+tier = "medium"
+parent_group = "cal100"
+ranking_weight = 0.075
+tags = ["v1-hifi-one"]
+origin_label = "Published"
+distribution = "public"
+release_history = "operator_only"
+preparation = "staged"
+preparation_version = "binning-panel-v1"
+cap_s = 10800
+mem_gb = 64
+citation = "GradeBins preprint https://doi.org/10.64898/2026.03.11.709163 and source data https://doi.org/10.5281/zenodo.18840800"
+license = "CC BY 4.0"
+notes = "PacBio HiFi-like, 1 BAM(s) (s01). 100 sources, 15325 contigs, 377032098 assembly bp, 165196 alignment records, 832278693 processed bytes. Processed manifest SHA-256 c29778078b4e17b6de955b0625f6aaffeb6934b09b479c17704ba228b8f78daa. Truth SHA-256 00d7015fe207156db7395af19a31c98aa01ef4dbd7a49bdb79a626aa8c10dcee."
+
+[datasets.hifi-medium-four]
+tier = "medium"
+parent_group = "cal100"
+ranking_weight = 0.075
+tags = ["v1-hifi-four"]
+origin_label = "Published"
+distribution = "public"
+release_history = "operator_only"
+preparation = "staged"
+preparation_version = "binning-panel-v1"
+cap_s = 10800
+mem_gb = 64
+citation = "GradeBins preprint https://doi.org/10.64898/2026.03.11.709163 and source data https://doi.org/10.5281/zenodo.18840800"
+license = "CC BY 4.0"
+notes = "PacBio HiFi-like, 4 BAM(s) (s01,s02,s03,s04). 100 sources, 15325 contigs, 377032098 assembly bp, 809150 alignment records, 2515392205 processed bytes. Processed manifest SHA-256 1c567cc4cbc1d1b230b77dd4186df67a10fa11db40c6eb51afcbf9dee7ce82d9. Truth SHA-256 00d7015fe207156db7395af19a31c98aa01ef4dbd7a49bdb79a626aa8c10dcee."
+
+[datasets.il-hard-one]
+tier = "hard"
+parent_group = "cal500"
+ranking_weight = 0.15
+tags = ["v1-il-one"]
+origin_label = "Published"
+distribution = "public"
+release_history = "operator_only"
+preparation = "staged"
+preparation_version = "binning-panel-v1"
+cap_s = 21600
+mem_gb = 96
+citation = "GradeBins preprint https://doi.org/10.64898/2026.03.11.709163 and source data https://doi.org/10.5281/zenodo.18840800"
+license = "CC BY 4.0"
+notes = "Illumina, 1 BAM(s) (s01). 497 sources, 82501 contigs, 1928414655 assembly bp, 76648206 alignment records, 6198210340 processed bytes. Processed manifest SHA-256 1f3b68df246ca83e6172869409fe20fcefa00435107bdb647cb968169e1bf919. Truth SHA-256 ffa817d1f248dac1a5aea6f9bb309166a78e052d2175fcc2ba870c59f574a3fc."
+
+[datasets.il-hard-four]
+tier = "hard"
+parent_group = "cal500"
+ranking_weight = 0.15
+tags = ["v1-il-four"]
+origin_label = "Published"
+distribution = "public"
+release_history = "operator_only"
+preparation = "staged"
+preparation_version = "binning-panel-v1"
+cap_s = 21600
+mem_gb = 96
+citation = "GradeBins preprint https://doi.org/10.64898/2026.03.11.709163 and source data https://doi.org/10.5281/zenodo.18840800"
+license = "CC BY 4.0"
+notes = "Illumina, 4 BAM(s) (s01,s02,s03,s04). 497 sources, 82501 contigs, 1928414655 assembly bp, 326291724 alignment records, 20047347356 processed bytes. Processed manifest SHA-256 b897ddcc756b31d79c777432cc510793c6e68744c146a08a72218890ecaa160a. Truth SHA-256 ffa817d1f248dac1a5aea6f9bb309166a78e052d2175fcc2ba870c59f574a3fc."
+
+[datasets.hifi-hard-one]
+tier = "hard"
+parent_group = "cal500"
+ranking_weight = 0.15
+tags = ["v1-hifi-one"]
+origin_label = "Published"
+distribution = "public"
+release_history = "operator_only"
+preparation = "staged"
+preparation_version = "binning-panel-v1"
+cap_s = 21600
+mem_gb = 96
+citation = "GradeBins preprint https://doi.org/10.64898/2026.03.11.709163 and source data https://doi.org/10.5281/zenodo.18840800"
+license = "CC BY 4.0"
+notes = "PacBio HiFi-like, 1 BAM(s) (s01). 497 sources, 82501 contigs, 1928414655 assembly bp, 1041505 alignment records, 4691555421 processed bytes. Processed manifest SHA-256 adb1e97883932e99ca33d81ad77a87afa0071d2f31f0eaa28de9fe6b7e329004. Truth SHA-256 ffa817d1f248dac1a5aea6f9bb309166a78e052d2175fcc2ba870c59f574a3fc."
+
+[datasets.hifi-hard-four]
+tier = "hard"
+parent_group = "cal500"
+ranking_weight = 0.15
+tags = ["v1-hifi-four"]
+origin_label = "Published"
+distribution = "public"
+release_history = "operator_only"
+preparation = "staged"
+preparation_version = "binning-panel-v1"
+cap_s = 21600
+mem_gb = 96
+citation = "GradeBins preprint https://doi.org/10.64898/2026.03.11.709163 and source data https://doi.org/10.5281/zenodo.18840800"
+license = "CC BY 4.0"
+notes = "PacBio HiFi-like, 4 BAM(s) (s01,s02,s03,s04). 497 sources, 82501 contigs, 1928414655 assembly bp, 4496299 alignment records, 13679171021 processed bytes. Processed manifest SHA-256 4e128aaddf1d427d5625fc5b1360b296beba32495660ac00f55e3d28b38e54c9. Truth SHA-256 ffa817d1f248dac1a5aea6f9bb309166a78e052d2175fcc2ba870c59f574a3fc."
+
+[datasets.standard]
+distribution = "internal"
+label = "jgi-diagnostic-standard"
+origin_label = "JGI"
+release_history = "public_input_and_evaluator_parts"
+tier = "diagnostic"
+cap_s = 3600
+mem_gb = 64
+citation = "mag-binner-bench standard mock community (23 NCBI reference genomes; accessions embedded in workflow/01_fetch.py)"
+license = "NCBI RefSeq assemblies, public domain"
+
+[datasets.qbsmall]
+origin_label = "Published"
+distribution = "public"
+release_history = "public_input_and_evaluator_parts"
+tier = "diagnostic"
+cap_s = 3600
+mem_gb = 64
+source_urls = ["https://zenodo.org/records/18226011/files/synthetic_metagenomes_for_QuickBin_paper_SMALL.tar.gz"]
+source_bytes = [1820915401]
+source_sha256 = ["19387e801b1b7b88cbba0a87273df9e717d556b72c04819ec8d188a1f8849aa9"]
+citation = "Villada JC (2026) Synthetic metagenomes for QuickBin paper - SMALL. Zenodo. doi:10.5281/zenodo.18226011; Bushnell B, Villada JC (2026) Deployable high-fidelity metagenome binning at scale with QuickBin. Commun Biol 9:1135. doi:10.1038/s42003-026-10782-z"
+license = "CC BY 4.0"
+notes = "30 genomes, 4 samples, 125 Mb assembly. Contigs renamed c<N> and BAM read names anonymized by 02_prepare.py."
+
+[datasets.gb50]
+origin_label = "Published"
+distribution = "public"
+release_history = "public_input_and_evaluator_parts"
+tier = "diagnostic"
+cap_s = 3600
+mem_gb = 64
+source_urls = ["https://zenodo.org/records/18840800/files/community_50_genomes_contigs-sorted.fa.gz", "https://zenodo.org/records/18840800/files/community_50_genomes_contigs-sorted1.bam", "https://zenodo.org/records/18840800/files/community_50_genomes_contigs-sorted2.bam", "https://zenodo.org/records/18840800/files/community_50_genomes_contigs-sorted3.bam", "https://zenodo.org/records/18840800/files/community_50_genomes_contigs-sorted4.bam"]
+source_bytes = [56683131, 497675266, 429312035, 437108732, 427069211]
+source_sha256 = ["5286ecb3e3e0a0c74142250bdb02a44ff583b74500ea7d9558036d3db8bdd410", "22fa31476ca4b4e58865587bec8f4dec927f233e911d3a98e2b57ed6ac63046d", "95694e9652aee66d0c1c6be8138753b2cee6b53ccff7f6b6906dc1fc17ba844d", "49ffcd46e327ac8a881ef243b4a125ec580e8057933780d2919ac3e94db4f29d", "b1963cb99070b56b2ad4a14e8ec56c31459ae3a3669dd630b0781c17b31089a4"]
+citation = "Villada Arteaga JC (2026) Synthetic metagenomes with varying member counts (GradeBins; Bushnell, Bowers, Villada). Zenodo. doi:10.5281/zenodo.18840800 (community_50)"
+license = "CC BY 4.0"
+notes = "50 genomes, 4 samples, 208 Mb assembly. Contigs renamed c<N> and BAM read names anonymized by 02_prepare.py."
+
+[datasets.spiked]
+distribution = "internal"
+label = "jgi-diagnostic-spiked"
+origin_label = "JGI"
+release_history = "public_input_and_evaluator_parts"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+citation = "mag-binner-bench v3 spiked community (29 NCBI genomes + ENA ERZ1022724 background; accessions embedded in workflow/01_fetch.py)"
+license = "NCBI RefSeq assemblies public domain; ENA public assembly data"
+
+[datasets.gb100]
+origin_label = "Published"
+distribution = "public"
+release_history = "public_input_and_evaluator_parts"
+tier = "diagnostic"
+cap_s = 10800
+mem_gb = 64
+source_urls = ["https://zenodo.org/records/18840800/files/community_100_genomes_contigs-sorted.fa.gz", "https://zenodo.org/records/18840800/files/community_100_genomes_contigs-sorted1.bam", "https://zenodo.org/records/18840800/files/community_100_genomes_contigs-sorted2.bam", "https://zenodo.org/records/18840800/files/community_100_genomes_contigs-sorted3.bam", "https://zenodo.org/records/18840800/files/community_100_genomes_contigs-sorted4.bam"]
+source_bytes = [103663422, 661071127, 874045391, 752983476, 767917322]
+source_sha256 = ["39b83db30498501e0e369fc11b715461d97c87ff3237f22562b595b2d5df66bb", "cc6a42c9861f76637976f3342ded198d1bc2dc806937a9a9bee051c05160b742", "fb5b3be14b9a4fb3757edbb620433b41991471b13a5064a1ef82193b427ccd38", "9245342b9f3404835afeea10eea7d646e941f981bb601993bca1cc8669809439", "70d4553a2d2a68757e0c9da69d851b5cec6df2b7a9cc1096b212e7212d406458"]
+citation = "Villada Arteaga JC (2026) Synthetic metagenomes with varying member counts (GradeBins; Bushnell, Bowers, Villada). Zenodo. doi:10.5281/zenodo.18840800 (community_100)"
+license = "CC BY 4.0"
+notes = "100 genomes, 4 samples, 380 Mb assembly. Contigs renamed c<N> and BAM read names anonymized by 02_prepare.py."
+
+[datasets.gb17mix]
+origin_label = "Published"
+distribution = "public"
+release_history = "public_input_and_evaluator_parts"
+tier = "diagnostic"
+cap_s = 14400
+mem_gb = 64
+source_urls = ["https://zenodo.org/records/18840800/files/community_17_Mix_genomes_contigs-sorted.fa.gz", "https://zenodo.org/records/18840800/files/community_17_Mix_genomes_sorted1.bam", "https://zenodo.org/records/18840800/files/community_17_Mix_genomes_sorted2.bam", "https://zenodo.org/records/18840800/files/community_17_Mix_genomes_sorted3.bam", "https://zenodo.org/records/18840800/files/community_17_Mix_genomes_sorted4.bam"]
+source_bytes = [208528648, 1410122707, 1757093901, 1360623792, 2026344667]
+source_sha256 = ["b96c8147121b104c268521fb3b35de10bb374416c0a47ac928162a8e98e4f065", "13bf9de04bb4742c28e8c7c0a249217330a4d42b39aaa55bde9410b0fdf42936", "3aba0dda06a9e86c8c8592ad0b9f4572278fbdc032f4d914b7ed4191e0dbda1a", "da65b7b16253619a63a2f2c9f69db083abd94c378c06154594b9dd0d57b8d4f5", "f3a5351e32777b4a4fac35fba9e99a2e162ff1916145fb9e40c1cf719b6745bb"]
+citation = "Villada Arteaga JC (2026) Synthetic metagenomes with varying member counts (GradeBins; Bushnell, Bowers, Villada). Zenodo. doi:10.5281/zenodo.18840800 (community_17_Mix)"
+license = "CC BY 4.0"
+notes = "17 genomes including eukaryotes, 4 samples, 599 Mb assembly. Contigs renamed c<N> and BAM read names anonymized by 02_prepare.py."
+
+[datasets.qbbig]
+origin_label = "Published"
+distribution = "public"
+release_history = "public_input_and_evaluator_parts"
+tier = "diagnostic"
+cap_s = 21600
+mem_gb = 96
+source_urls = ["https://zenodo.org/records/18250431/files/synthetic_metagenomes_for_QuickBin_paper_BIG.tar.gz"]
+source_bytes = [48279791003]
+source_sha256 = ["9493c0cc6d2a326b4b04393f9741ec4d835ecfc557ac42d0a4f444b3d6ba97d2"]
+citation = "Villada Arteaga JC (2026) Synthetic metagenomes for QuickBin paper - BIG. Zenodo. doi:10.5281/zenodo.18250431; Bushnell B, Villada JC (2026) Deployable high-fidelity metagenome binning at scale with QuickBin. Commun Biol 9:1135. doi:10.1038/s42003-026-10782-z"
+license = "CC BY 4.0"
+notes = "4.1 Gb assembly, 6 samples. Contigs renamed c<N> and BAM read names anonymized by 02_prepare.py."
+
+[datasets.gb500]
+origin_label = "Published"
+distribution = "public"
+release_history = "public_input_and_evaluator_parts"
+tier = "diagnostic"
+cap_s = 21600
+mem_gb = 96
+source_urls = ["https://zenodo.org/records/18840800/files/community_500_genomes_contigs-sorted.fa.gz", "https://zenodo.org/records/18840800/files/community_500_genomes_contigs-sorted1.bam", "https://zenodo.org/records/18840800/files/community_500_genomes_contigs-sorted2.bam", "https://zenodo.org/records/18840800/files/community_500_genomes_contigs-sorted3.bam", "https://zenodo.org/records/18840800/files/community_500_genomes_contigs-sorted4.bam"]
+source_bytes = [530316463, 3933993355, 4301309373, 4128004413, 4353058287]
+source_sha256 = ["185e8fb26a4e8e541dc2d1028a5eaa99bca106fc03c6b455436cdb6463e8df58", "6c14c638c8783ce35bc8839fa214827225a8e9dd9f146f379ae0451741ec13db", "2eac99028ba15fad5c71d8c6af7c665a1faaf5ef1020486981eaa254e8556d47", "ddb9e71d2cdfd089c1d6c47c0be369b796749a97ee9493bf1b304cf32fd6b930", "85fdf2c752707bfc76d4a03fb9408e7e049b4e56b7bdae779dfab3ad16107f0e"]
+citation = "Villada Arteaga JC (2026) Synthetic metagenomes with varying member counts (GradeBins; Bushnell, Bowers, Villada). Zenodo. doi:10.5281/zenodo.18840800 (community_500)"
+license = "CC BY 4.0"
+notes = "500 genomes, 4 samples, 1.9 Gb assembly. Contigs renamed c<N> and BAM read names anonymized by 02_prepare.py."
+
+[datasets.gb100-cov1-s01-v2]
+distribution = "internal"
+label = "jgi-coverage-ablation-gb100-cov1-s01-v2"
+origin_label = "JGI"
+release_history = "outside_pinned_release_rebuild_from_parent"
+tier = "coverage-ablation"
+cap_s = 10800
+mem_gb = 64
+parent_dataset = "gb100"
+sample_index = 1
+coverage_mode = "single-bam-coassembly"
+tags = ["single-bam", "coassembly-coverage-ablation"]
+
+[datasets.gb100-cov1-s02-v2]
+distribution = "internal"
+label = "jgi-coverage-ablation-gb100-cov1-s02-v2"
+origin_label = "JGI"
+release_history = "outside_pinned_release_rebuild_from_parent"
+tier = "coverage-ablation"
+cap_s = 10800
+mem_gb = 64
+parent_dataset = "gb100"
+sample_index = 2
+coverage_mode = "single-bam-coassembly"
+tags = ["single-bam", "coassembly-coverage-ablation"]
+
+[datasets.gb100-cov1-s03-v2]
+distribution = "internal"
+label = "jgi-coverage-ablation-gb100-cov1-s03-v2"
+origin_label = "JGI"
+release_history = "outside_pinned_release_rebuild_from_parent"
+tier = "coverage-ablation"
+cap_s = 10800
+mem_gb = 64
+parent_dataset = "gb100"
+sample_index = 3
+coverage_mode = "single-bam-coassembly"
+tags = ["single-bam", "coassembly-coverage-ablation"]
+
+[datasets.gb100-cov1-s04-v2]
+distribution = "internal"
+label = "jgi-coverage-ablation-gb100-cov1-s04-v2"
+origin_label = "JGI"
+release_history = "outside_pinned_release_rebuild_from_parent"
+tier = "coverage-ablation"
+cap_s = 10800
+mem_gb = 64
+parent_dataset = "gb100"
+sample_index = 4
+coverage_mode = "single-bam-coassembly"
+tags = ["single-bam", "coassembly-coverage-ablation"]
+
+[datasets.spiked-cov1-s01-v2]
+distribution = "internal"
+label = "jgi-coverage-ablation-spiked-cov1-s01-v2"
+origin_label = "JGI"
+release_history = "outside_pinned_release_rebuild_from_parent"
+tier = "coverage-ablation"
+cap_s = 7200
+mem_gb = 64
+parent_dataset = "spiked"
+sample_index = 1
+coverage_mode = "single-bam-coassembly"
+tags = ["single-bam", "coassembly-coverage-ablation"]
+
+[datasets.spiked-cov1-s02-v2]
+distribution = "internal"
+label = "jgi-coverage-ablation-spiked-cov1-s02-v2"
+origin_label = "JGI"
+release_history = "outside_pinned_release_rebuild_from_parent"
+tier = "coverage-ablation"
+cap_s = 7200
+mem_gb = 64
+parent_dataset = "spiked"
+sample_index = 2
+coverage_mode = "single-bam-coassembly"
+tags = ["single-bam", "coassembly-coverage-ablation"]
+
+[datasets.spiked-cov1-s03-v2]
+distribution = "internal"
+label = "jgi-coverage-ablation-spiked-cov1-s03-v2"
+origin_label = "JGI"
+release_history = "outside_pinned_release_rebuild_from_parent"
+tier = "coverage-ablation"
+cap_s = 7200
+mem_gb = 64
+parent_dataset = "spiked"
+sample_index = 3
+coverage_mode = "single-bam-coassembly"
+tags = ["single-bam", "coassembly-coverage-ablation"]
+
+[datasets.spiked-cov1-s04-v2]
+distribution = "internal"
+label = "jgi-coverage-ablation-spiked-cov1-s04-v2"
+origin_label = "JGI"
+release_history = "outside_pinned_release_rebuild_from_parent"
+tier = "coverage-ablation"
+cap_s = 7200
+mem_gb = 64
+parent_dataset = "spiked"
+sample_index = 4
+coverage_mode = "single-bam-coassembly"
+tags = ["single-bam", "coassembly-coverage-ablation"]
+
+[datasets.jgi-gradebins-community]
+distribution = "internal"
+preparation = "staged"
+label = "jgi-diagnostic-gradebins-community"
+origin_label = "JGI"
+release_history = "operator_only"
+tier = "diagnostic"
+cap_s = 3600
+mem_gb = 32
+public_notes = "New subcommunity sampled from the published GradeBins parent. https://doi.org/10.5281/zenodo.18840800"
+
+[tools]
+
+[tools.metabat2]
+tracks = ["v1-il-one", "v1-il-four", "v1-hifi-one", "v1-hifi-four"]
+package = "metabat2"
+gpu = false
+method_family = "metabat2"
+b_voter = true
+runtime_reference = "cpu"
+
+[tools.semibin2]
+tracks = ["v1-il-one", "v1-il-four", "v1-hifi-one", "v1-hifi-four"]
+package = "semibin"
+gpu = false
+method_family = "semibin2"
+b_voter = true
+runtime_reference = "gpu"
+gpu_capable = true
+
+[tools.vamb]
+tracks = ["v1-il-one", "v1-il-four", "v1-hifi-one", "v1-hifi-four"]
+package = "vamb"
+gpu = false
+method_family = "vamb"
+b_voter = true
+runtime_reference = false
+gpu_capable = true
+
+[tools.quickbin]
+tracks = ["v1-il-one", "v1-il-four", "v1-hifi-one", "v1-hifi-four"]
+package = "bbmap"
+env = "binning-quickbin"
+gpu = false
+method_family = "quickbin"
+b_voter = true
+runtime_reference = false
+
+[tools.concoct]
+tracks = ["v1-il-one", "v1-il-four", "v1-hifi-one", "v1-hifi-four"]
+package = "concoct"
+env = "binning-concoct"
+gpu = false
+method_family = "concoct"
+b_voter = true
+runtime_reference = false

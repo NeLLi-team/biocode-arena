@@ -1,0 +1,274 @@
+[bench]
+name = "phylo"
+contract = "run.sh <msa.fasta> <out.nwk> <threads>"
+tool_dir = "treebuild"
+env = "phylo"
+run_inputs = ["msa.fasta"]
+out_name = "out.nwk"
+public_dev_sets = ["mini", "aa", "aa-1k", "dna-1k", "dna-10k"]
+dev_set = "mini"
+dev_type = "dna"
+data_release = "phylo-public-20261125-v1"
+data_catalog_sha256 = "8c50a8b72f7c3cab7283e5a314720be8df407c4189a50f161b4f7abce150902e"
+data_evaluator_sha256 = "d9c320245b24ab0370755e4e0696c5921af09c53176384c981aead0e6b0b86d5"
+scoring_version = "4.1.0"
+primary_metric = "rapid_quality"
+banned = ["iqtree", "FastTree", "fasttree", "VeryFastTree", "raxml-ng", "phyml", "mrbayes", "beast", "paup"]
+report_metrics = [{key = "rapid_quality", label = "Rapid quality", direction = "higher", fmt = ".4f", primary = true}, {key = "full_tree_nrf", label = "Full-tree normalized RF", direction = "lower", fmt = ".4f"}, {key = "bipartition_precision", label = "Split precision", direction = "higher", fmt = ".4f"}, {key = "bipartition_recall", label = "Split recall", direction = "higher", fmt = ".4f"}, {key = "bipartition_f1", label = "Split F1", direction = "higher", fmt = ".4f"}, {key = "resolved_fraction", label = "Resolved fraction", direction = "nominal", fmt = ".4f"}, {key = "extra_incorrect_splits", label = "Extra incorrect splits", direction = "lower", fmt = "int"}, {key = "focal_unresolved_count", label = "Unresolved focal quartets", direction = "nominal", fmt = "int"}, {key = "true_split_recall", label = "True split recall", direction = "higher", fmt = ".4f", primary = false}, {key = "focal_recovery", label = "Focal quartet recovery", direction = "higher", fmt = ".4f", primary = false}, {key = "failed_cases", label = "Failed cases", direction = "lower", fmt = "int", primary = false}, {key = "ranking_inference_s", label = "Inference seconds used for speed ranking", direction = "lower", fmt = ".2f", primary = false}]
+
+[bench.dataset_weights]
+sate-1000M1 = 0.05
+ft2-aa1250 = 0.05
+jgi-medium-protein = 0.1
+jgi-medium-composition = 0.1
+jgi-medium-missing = 0.1
+jgi-hard-radiation = 0.06666666666666667
+jgi-hard-protein = 0.06666666666666667
+jgi-hard-supermatrix = 0.06666666666666667
+published-hard-empirical-phylogenies = 0.4
+
+[datasets]
+
+[datasets.sate-1000M1]
+archive = "data/raw/downloads/magus_datasets.zip"
+bytes = 392092418
+sha256 = "c86680d410b02700626381d75fcf0179eb46c76cc3148cf5e806e5ae7a2eb7cf"
+members = ["Datasets/ROSE/1000M1/R0/rose.aln.true.fasta", "Datasets/ROSE/1000M1/R0/rose.tt"]
+source_url = "https://databank.illinois.edu/datafiles/u373n/download"
+n_taxa = 1000
+citation = "Liu K, Raghavan S, Nelesen S, Linder CR, Warnow T (2009) Rapid and accurate large-scale coestimation of sequence alignments and phylogenetic trees. Science 324:1561-1564. doi:10.1126/science.1171243; data: Smirnov V, Warnow T (2021) MAGUS: Multiple sequence Alignment using Graph clUStering. Bioinformatics 37:1666-1672. doi:10.1093/bioinformatics/btaa992"
+license = "CC0 1.0 (Illinois Data Bank deposit)"
+notes = "SATe-I ROSE 1000M1 replicate R0 (1,000 taxa x 3,880 columns) from the MAGUS benchmark deposit (Smirnov V, Warnow T 2021, Bioinformatics 37:1666-1672, doi:10.1093/bioinformatics/btaa992; deposit doi:10.13012/B2IDB-2643961_V1). Scored against the true unrooted topology (rose.tt)."
+release_history = "public_input_and_evaluator_parts"
+type = "dna"
+tier = "easy"
+parent_group = "sate-1000M1"
+ranking_weight = 0.05
+cap_s = 7200
+mem_gb = 64
+origin_label = "Published simulation"
+distribution = "public"
+
+[datasets.ft2-aa1250]
+archive = "data/raw/downloads/aa1250.tar.gz"
+bytes = 13467060
+sha256 = "daa07f60b547f3e7cda33c89519ce9aa110f43ad1b5ef95f67e4de6eeca21d80"
+members = ["COG1024.sim.p", "COG1024.sim.trim.tree"]
+source_url = "https://microbesonline.org/fasttree/downloads/aa1250.tar.gz"
+n_taxa = 1250
+citation = "Price MN, Dehal PS, Arkin AP (2010) FastTree 2 - approximately maximum-likelihood trees for large alignments. PLoS ONE 5:e9490. doi:10.1371/journal.pone.0009490"
+license = "not stated on the download page"
+notes = "FastTree 2 protein simulation: ROSE on a tree derived from COG1024 (1,250 taxa x 256 sites, interleaved PHYLIP). The true tree carries support values as internal labels (dropped) and branch lengths (kept)."
+release_history = "public_input_and_evaluator_parts"
+type = "aa"
+tier = "easy"
+parent_group = "ft2-aa1250"
+ranking_weight = 0.05
+cap_s = 7200
+mem_gb = 64
+origin_label = "Published simulation"
+distribution = "public"
+
+[datasets.jgi-medium-protein]
+distribution = "internal"
+public_notes = "Single protein alignment with long nonsister lineages and site-profile variation."
+release_history = "operator_only"
+type = "aa"
+tier = "medium"
+parent_group = "jgi-focal"
+ranking_weight = 0.1
+cap_s = 3600
+mem_gb = 64
+origin_label = "JGI"
+
+[datasets.jgi-medium-composition]
+distribution = "internal"
+public_notes = "DNA alignment with lineage-specific shifts in base composition."
+release_history = "operator_only"
+type = "dna"
+tier = "medium"
+parent_group = "jgi-focal"
+ranking_weight = 0.1
+cap_s = 3600
+mem_gb = 64
+origin_label = "JGI"
+
+[datasets.jgi-medium-missing]
+distribution = "internal"
+public_notes = "DNA blocks with patchy taxon coverage on a shared backbone."
+release_history = "operator_only"
+type = "dna"
+tier = "medium"
+parent_group = "jgi-focal"
+ranking_weight = 0.1
+cap_s = 3600
+mem_gb = 64
+sidecars = ["loci.tsv"]
+origin_label = "JGI"
+
+[datasets.jgi-hard-radiation]
+distribution = "internal"
+public_notes = "Taxon-rich DNA tree with short internal branches and convergent composition."
+release_history = "operator_only"
+type = "dna"
+tier = "hard"
+parent_group = "jgi-focal"
+ranking_weight = 0.06666666666666667
+cap_s = 14400
+mem_gb = 64
+origin_label = "JGI"
+
+[datasets.jgi-hard-protein]
+distribution = "internal"
+public_notes = "Taxon-rich single protein with repeated nonsister long branches."
+release_history = "operator_only"
+type = "aa"
+tier = "hard"
+parent_group = "jgi-focal"
+ranking_weight = 0.06666666666666667
+cap_s = 14400
+mem_gb = 64
+origin_label = "JGI"
+
+[datasets.jgi-hard-supermatrix]
+distribution = "internal"
+public_notes = "Concatenated protein loci with gene-tree discordance and incomplete occupancy. Locus boundaries accompany the FASTA."
+release_history = "operator_only"
+type = "aa"
+tier = "hard"
+parent_group = "jgi-focal"
+ranking_weight = 0.06666666666666667
+cap_s = 14400
+mem_gb = 64
+sidecars = ["loci.tsv"]
+origin_label = "JGI"
+
+[datasets.published-hard-empirical-phylogenies]
+distribution = "internal"
+origin_label = "Published"
+release_history = "operator_only"
+type = "aa"
+tier = "hard"
+parent_group = "published-hard-empirical-phylogenies"
+ranking_weight = 0.4
+items = true
+cap_s = 3600
+score_cap_s = 900
+mem_gb = 64
+citation = "Coleman et al. (2021), doi:10.1126/science.abe0511, data doi:10.6084/m9.figshare.12651074.v12. Martijn et al. (2018), doi:10.1038/s41586-018-0059-5, data doi:10.5061/dryad.068d0d0. Kay et al. (2025), doi:10.1038/s41586-025-09808-z, data doi:10.5523/bris.tjfgfs0kmr532t2gvqpcdbmto."
+public_notes = "Three empirical protein alignments from Coleman, Martijn and Kay. Studies contribute equally. Each study averages normalized unrooted Robinson–Foulds agreement with the publication's reference tree and exact recovery of prespecified groups. Each tool receives one alignment at a time with a separate one-hour limit."
+
+[datasets.rnasim-10k]
+origin_label = "Published"
+distribution = "public"
+release_history = "public_input_and_evaluator_parts"
+type = "dna"
+tier = "diagnostic"
+cap_s = 43200
+mem_gb = 64
+source_url = "https://databank.illinois.edu/datafiles/4euh9/download"
+archive = "data/raw/downloads/RNASim10k.tar.gz"
+bytes = 387341503
+sha256 = "3e6a787f23e45e4a49004c602c8f2c69e2aedcfb3f816fa797fd8fb539a19e9f"
+members = ["./10k/R02/true.fas", "./10k/R02/true.tre"]
+n_taxa = 10000
+citation = "Park M, Zaharias P, Warnow T (2021) Disjoint Tree Mergers for Large-Scale Maximum Likelihood Tree Estimation. Algorithms 14:148. doi:10.3390/a14050148; data deposit doi:10.13012/B2IDB-7008049_V1"
+license = "CC0 1.0 (Illinois Data Bank deposit)"
+notes = "RNASim 10,000-taxon replicate R02 (10,000 taxa x 8,640 columns, RNA alphabet, U converted to T). Replicate R02 is used because R01 in the upstream archive consists of nested tarballs lacking a reference tree."
+
+[datasets.sm500-aa]
+distribution = "internal"
+label = "jgi-diagnostic-sm500-aa"
+origin_label = "JGI"
+release_history = "public_input_and_evaluator_parts"
+type = "aa"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 32
+n_taxa = 500
+citation = "Parks DH et al. (2022) GTDB: an ongoing census of bacterial and archaeal diversity through a phylogenetically consistent, rank normalized and complete genome-based taxonomy. NAR 50:D785-D794. doi:10.1093/nar/gkab776 (tree, marker table); Ly-Trong N et al. (2023) AliSim-HPC. Bioinformatics 39:btad540. doi:10.1093/bioinformatics/btad540 (simulator)"
+license = "GTDB data CC BY-SA 4.0"
+
+[datasets.sm500-rp16]
+distribution = "internal"
+label = "jgi-diagnostic-sm500-rp16"
+origin_label = "JGI"
+release_history = "public_input_and_evaluator_parts"
+type = "aa"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 16
+n_taxa = 500
+citation = "Parks DH et al. (2022) NAR 50:D785-D794. doi:10.1093/nar/gkab776 (tree, marker table); Ly-Trong N et al. (2023) Bioinformatics 39:btad540. doi:10.1093/bioinformatics/btad540 (simulator); Hug LA et al. (2016) Nat Microbiol 1:16048. doi:10.1038/nmicrobiol.2016.48 (rp16 marker set)"
+license = "GTDB data CC BY-SA 4.0"
+
+[datasets.sm500-pmsf]
+distribution = "internal"
+label = "jgi-diagnostic-sm500-pmsf"
+origin_label = "JGI"
+release_history = "public_input_and_evaluator_parts"
+type = "aa"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 32
+n_taxa = 500
+citation = "Williamson K et al. (2025) A robustly rooted tree of eukaryotes reveals their excavate ancestry. Nature 640:974-981. doi:10.1038/s41586-025-08709-5; profiles and exchangeabilities: figshare doi:10.6084/m9.figshare.26863594; Parks DH et al. (2022) NAR 50:D785-D794. doi:10.1093/nar/gkab776 (tree, marker table); Ly-Trong N et al. (2023) Bioinformatics 39:btad540. doi:10.1093/bioinformatics/btad540 (simulator)"
+license = "Williamson data CC BY 4.0; GTDB data CC BY-SA 4.0"
+
+[tools]
+
+[tools.iqtree]
+package = "iqtree"
+gpu = false
+method_family = "iqtree"
+b_voter = false
+runtime_reference = false
+comparison_tier = 2
+notes = "Full-ML ceiling with ModelFinder and public partitions when supplied. Request iqtree explicitly for a Tier 2 comparison."
+
+[tools.iqtree-fast]
+package = "iqtree"
+gpu = false
+method_family = "iqtree"
+b_voter = true
+runtime_reference = false
+
+[tools.fasttree]
+package = "fasttree"
+gpu = false
+method_family = "fasttree"
+b_voter = true
+runtime_reference = "cpu"
+notes = "FastTree 2.2.0 uses FastTreeMP-portable under Slurm and FastTreeMP-native elsewhere. The pinned package supplies the fallback. Each run logs the binary path and ISA."
+
+[tools.veryfasttree]
+package = "veryfasttree"
+gpu = false
+method_family = "fasttree"
+b_voter = false
+runtime_reference = false
+
+[tools.veryfasttree-cuda]
+package = "veryfasttree"
+gpu = true
+method_family = "fasttree"
+b_voter = true
+runtime_reference = "gpu"
+notes = "experimental CUDA backend, source-built by workflow/00_build_tools.sh and not tracked; the wrapper fails with a clear message when the binary is missing"
+
+[tools.raxml-ng-fast]
+package = "raxml-ng"
+gpu = false
+method_family = "raxml-ng"
+b_voter = true
+runtime_reference = false
+notes = "--force perf_threads: under taskset the threads sit on distinct physical cores, but RAxML-NG's oversubscription guard aborted the 10k run anyway"
+
+[tools.warptree]
+package = "warptree"
+version = "0.1.0+807bd399"
+gpu = true
+method_family = "warptree"
+b_voter = false
+runtime_reference = false
+notes = "built from the pinned v0.1.0 source commit; -T is accepted for interface compatibility but the host side uses one thread"

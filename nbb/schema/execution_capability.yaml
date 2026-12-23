@@ -1,0 +1,94 @@
+id: https://nelli-bio-bench.newlineages.com/schema/execution-capability
+name: execution_capability
+prefixes:
+  linkml: https://w3id.org/linkml/
+  nbb: https://nelli-bio-bench.newlineages.com/schema/
+default_prefix: nbb
+imports:
+  - linkml:types
+default_range: string
+enums:
+  Device:
+    permissible_values:
+      cpu:
+      gpu:
+  SequenceType:
+    permissible_values:
+      dna:
+      protein:
+  ReadTechnology:
+    permissible_values:
+      illumina:
+      ont:
+      hifi:
+  QualificationReason:
+    permissible_values:
+      configuration_error:
+classes:
+  ExecutionProfile:
+    description: One supported combination; read categories require an exact technology set, other categories omit it.
+    attributes:
+      device:
+        range: Device
+        required: true
+      sequence_type:
+        range: SequenceType
+        required: true
+      read_technologies:
+        range: ReadTechnology
+        multivalued: true
+        minimum_cardinality: 1
+  ToolSupport:
+    attributes:
+      execution_profiles:
+        range: ExecutionProfile
+        multivalued: true
+        inlined_as_list: true
+        required: true
+        minimum_cardinality: 1
+  CapabilityBinding:
+    attributes:
+      bench:
+        required: true
+      artifact_sha256:
+        required: true
+        pattern: '^[a-f0-9]{64}$'
+      profiles:
+        range: ExecutionProfile
+        multivalued: true
+        inlined_as_list: true
+        required: true
+        minimum_cardinality: 1
+      note:
+        required: true
+  AssignmentQualification:
+    attributes:
+      manifest_sha256:
+        required: true
+        pattern: '^[a-f0-9]{64}$'
+      case_id:
+        required: true
+      artifact_sha256:
+        required: true
+        pattern: '^[a-f0-9]{64}$'
+      native_record_ids:
+        required: true
+        multivalued: true
+      native_record_sha256:
+        required: true
+        multivalued: true
+        pattern: '^[a-f0-9]{64}$'
+      historical_public_records:
+        range: PublicRecordBinding
+        multivalued: true
+        inlined_as_list: true
+      reason:
+        range: QualificationReason
+        required: true
+  PublicRecordBinding:
+    attributes:
+      id:
+        required: true
+      sha256:
+        required: true
+        pattern: '^[a-f0-9]{64}$'

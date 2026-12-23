@@ -1,0 +1,74 @@
+id: https://nelli-bio-bench.newlineages.com/schema/leaderboard-policy
+name: leaderboard_policy
+description: Benchmark tier and resource-class policy for BioCode Arena.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  nbb: https://nelli-bio-bench.newlineages.com/schema/
+default_prefix: nbb
+default_range: string
+imports:
+  - linkml:types
+
+classes:
+  LeaderboardPolicy:
+    description: The complete benchmark policy.
+    attributes:
+      version:
+        description: Policy version. Change it when the ranking rules change.
+        required: true
+      core_tiers:
+        description: Dataset tiers that count for ranking.
+        multivalued: true
+        required: true
+        minimum_cardinality: 1
+      evaluation_settings:
+        description: Resource classes that new runs of a dataset must use.
+        range: EvaluationSetting
+        multivalued: true
+        inlined_as_list: true
+
+  EvaluationSetting:
+    description: The resource class that new runs of one benchmark dataset must use.
+    attributes:
+      bench:
+        description: Benchmark name.
+        required: true
+      dataset:
+        description: Dataset id within the benchmark.
+        required: true
+      host:
+        description: Host that runs the benchmark.
+        required: true
+      threads:
+        description: Number of CPU threads.
+        range: integer
+        required: true
+        minimum_value: 1
+      mem_gb:
+        description: Memory in GiB. Must be above 0 (the loader rejects 0, because LinkML has no exclusive minimum).
+        range: float
+        required: true
+        minimum_value: 0
+      gpu:
+        description: GPU model. Absent means CPU only.
+      timeout_s:
+        description: Time limit in seconds.
+        range: integer
+      sota_mem_gb:
+        description: Extended SOTA Tier 2 memory ceiling in GiB.
+        range: float
+        minimum_value: 0
+      sota_timeout_s:
+        description: Extended SOTA Tier 2 inference time ceiling in seconds.
+        range: integer
+        minimum_value: 1
+      dori_sota_mem_gb:
+        description: Dori CPU Tier 2 memory ceiling in GiB.
+        range: integer
+        minimum_value: 1
+      dori_sota_timeout_s:
+        description: Dori CPU Tier 2 inference time ceiling in seconds.
+        range: integer
+        minimum_value: 1
+      note:
+        description: Free text.

@@ -1,0 +1,349 @@
+[bench]
+scoring_version = "3.0.0"
+data_evaluator_sha256 = "c9f280a2b5273d494e94dfd7b17f69d366a19f2642eaa28580d1405e725df804"
+data_catalog_sha256 = "44d9cdc8841ad4986cbd5bc64897de8aa87f5af2925bbea4ceda831c6399b6fd"
+data_release = "genecalling-public-20261125-v1"
+name = "genecalling"
+env = "genecalling"
+contract = "run.sh <genome.fna> <out.gff3> <threads>"
+tool_dir = "genecaller"
+run_inputs = ["genome.fna"]
+out_name = "out.gff3"
+dev_set = "mini"
+dev_tags = ["dev"]
+primary_metric = "exact_f1"
+banned = ["prodigal", "prodigal-gv", "pyrodigal", "pyrodigal-gv", "metaprodigal", "gmhmmp", "gmhmmp2", "gmhmme3", "gms2.pl", "gmsn.pl", "run_mgm2.pl", "genemark", "genemarks", "genemarks-2", "metagenemark", "metagenemark-2", "glimmer", "glimmer3", "glimmerhmm", "long-orfs", "build-icm", "fraggenescan", "FragGeneScan", "FragGeneScanRs", "run_FragGeneScan.pl", "balrog", "deeprok", "phanotate", "phanotate.py", "metagene", "metageneannotator", "bakta", "prokka", "pgap", "dfast", "rast", "interproscan", "eggnog-mapper", "augustus", "helixer", "braker", "snap", "miniprot", "metaeuk", "tiberius", "getorf", "orfipy", "orfm", "ORFfinder", "transdecoder", "startlink", "mmseqs", "diamond", "blastp", "blastx", "tblastn", "hmmsearch", "hmmscan"]
+report_metrics = [{key = "exact_f1", label = "F1 (exact CDS)", direction = "higher", fmt = ".4f", primary = true}, {key = "f1", label = "F1 (exact stop)", direction = "higher", fmt = ".4f", primary = false}, {key = "exact_precision", label = "Precision (exact CDS)", direction = "higher", fmt = ".4f", primary = false}, {key = "exact_recall", label = "Recall (exact CDS)", direction = "higher", fmt = ".4f", primary = false}, {key = "precision", label = "Precision (exact stop)", direction = "higher", fmt = ".4f", primary = false}, {key = "recall", label = "Recall (exact stop)", direction = "higher", fmt = ".4f", primary = false}, {key = "start_acc", label = "Start accuracy (annotation)", direction = "higher", fmt = ".4f", primary = false}, {key = "start_acc_exp", label = "Start accuracy (verified starts)", direction = "higher", fmt = ".4f", primary = false}, {key = "verified_start_recovery", label = "Verified-start recovery", direction = "higher", fmt = ".4f", primary = false}, {key = "wrong_end_rate", label = "Wrong-end rate", direction = "lower", fmt = ".4f", primary = false}, {key = "shadow_rate", label = "Shadow rate", direction = "lower", fmt = ".4f", primary = false}, {key = "orphan_rate", label = "Orphan rate", direction = "lower", fmt = ".4f", primary = false}]
+
+[bench.tracks]
+standard-code = ["standard-code"]
+nonstandard-code = ["nonstandard-code"]
+phage = ["phage", "dev"]
+
+[dev]
+
+[dev.mini]
+notes = "Five small genomes with visible truth: a bacterium with a reduced genome, an archaeon, a genetic-code-4 bacterium, and the phages phiX174 (overlapping genes) and T7. Genomes of 5 kb to 0.67 Mb so that every established tool, PHANOTATE included, finishes within the 900 s development cap per item."
+source_urls = ["https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/009/605/GCF_000009605.1_ASM960v1/GCF_000009605.1_ASM960v1_genomic.fna.gz", "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/009/605/GCF_000009605.1_ASM960v1/GCF_000009605.1_ASM960v1_genomic.gff.gz", "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/023/169/545/GCF_023169545.1_ASM2316954v1/GCF_023169545.1_ASM2316954v1_genomic.fna.gz", "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/023/169/545/GCF_023169545.1_ASM2316954v1/GCF_023169545.1_ASM2316954v1_genomic.gff.gz", "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/027/325/GCF_000027325.1_ASM2732v1/GCF_000027325.1_ASM2732v1_genomic.fna.gz", "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/027/325/GCF_000027325.1_ASM2732v1/GCF_000027325.1_ASM2732v1_genomic.gff.gz", "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/819/615/GCF_000819615.1_ViralProj14015/GCF_000819615.1_ViralProj14015_genomic.fna.gz", "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/819/615/GCF_000819615.1_ViralProj14015/GCF_000819615.1_ViralProj14015_genomic.gff.gz", "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/844/825/GCF_000844825.1_ViralProj14460/GCF_000844825.1_ViralProj14460_genomic.fna.gz", "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/844/825/GCF_000844825.1_ViralProj14460/GCF_000844825.1_ViralProj14460_genomic.gff.gz"]
+source_bytes = [186710, 63712, 185810, 60551, 165775, 49480, 1906, 1403, 12645, 7944]
+source_sha256 = ["97ca124258f8999821657bdea8f36434b9c48b1fcae19abaa37fe30f75836b68", "c49f19a659406d8aec96b1bdced99c4f6078e23f8cc103651714eb7a8ba6614f", "e4ff903635a83ac7ca21f9dca3e2842368a2a9dcca4ed980df58ccd079663322", "79f84469f203fc7e9d0809fdb21fa54c140ceed43484204f287227f19f75c8ac", "03193570144f5c8f16062e10f25603dc3b103a811e0d079bc7cf6a2e0cd80b4a", "2b12017e058550353e0b70518c3390013f4fcdac1fcd8f9e7b03368293561a18", "af814d846d4f2a229c014c30a62d4ec156fe2b90a55ce0543ccfa7c4d8166a8f", "8a07865731b2ba7220e35f35b2014f1d13457b7e1283b7e2a1fdc7e43cafd990", "14183f67cde620f3362c57ec9f4418478c31410988de3e5f1f430c89d7222067", "f57c6523f252bbba67715f36ae4411d81931ddee1c220526df557848744c0057"]
+
+[datasets]
+
+[datasets.isolates-legacy]
+distribution = "internal"
+label = "jgi-easy-isolates-legacy"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "easy"
+parent_group = "isolates-legacy"
+ranking_weight = 0.05
+cap_s = 1800
+mem_gb = 16
+input_bases = 20936754
+items = true
+tags = ["standard-code", "isolates"]
+citation = "O'Leary NA et al. (2016) Reference sequence (RefSeq) database at NCBI. Nucleic Acids Res 44:D733-D745. doi:10.1093/nar/gkv1189"
+license = "NCBI RefSeq data; NCBI states no use restriction on its databases"
+
+[datasets.isolates-verified]
+distribution = "internal"
+label = "jgi-easy-isolates-verified"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "easy"
+parent_group = "isolates-verified"
+ranking_weight = 0.05
+cap_s = 1800
+mem_gb = 16
+input_bases = 18802890
+items = true
+tags = ["standard-code", "isolates"]
+citation = "O'Leary NA et al. (2016) Reference sequence (RefSeq) database at NCBI. Nucleic Acids Res 44:D733-D745. doi:10.1093/nar/gkv1189; verified starts: Gemayel K, Lomsadze A, Borodovsky M (2021) StartLink and StartLink+: prediction of gene starts in prokaryotic genomes. Front Bioinform 1:704157. doi:10.3389/fbinf.2021.704157 (repository gatech-genemark/StartLink-exp, commit 518b8f468783dd095d98b956df93919d0a547ac5)"
+license = "NCBI RefSeq data; NCBI states no use restriction on its databases. The StartLink-exp repository has no licence file; its 2,841 verified starts come from published N-terminal sequencing studies and are downloaded at the pinned commit, not redistributed."
+
+[datasets.contigs]
+distribution = "internal"
+label = "jgi-medium-contigs"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "medium"
+parent_group = "contigs"
+ranking_weight = 0.15
+cap_s = 3600
+mem_gb = 16
+input_bases = 40783693
+items = true
+tags = ["standard-code", "contigs"]
+citation = "O'Leary NA et al. (2016) Reference sequence (RefSeq) database at NCBI. Nucleic Acids Res 44:D733-D745. doi:10.1093/nar/gkv1189"
+license = "NCBI RefSeq data; NCBI states no use restriction on its databases"
+
+[datasets.soil-metag-long]
+preparation = "staged"
+origin_label = "Published"
+distribution = "public"
+release_history = "operator_only"
+tier = "medium"
+parent_group = "jgi-soil-3300067032"
+exclude_reference_families = ["prodigal", "metagenemark2"]
+ranking_weight = 0.15
+cap_s = 3600
+mem_gb = 64
+input_bases = 30079407
+items = true
+tags = ["standard-code", "metagenome"]
+citation = "JGI IMG/M public soil metagenome Taxon OID 3300067032 (https://img.jgi.doe.gov/). Chen I-MA et al. (2023) The IMG/M data management and analysis system v.7: content updates and new features. Nucleic Acids Res 51:D723-D732. doi:10.1093/nar/gkac976"
+license = "JGI Data Utilization Policy (unrestricted public metagenome on IMG/M; https://jgi.doe.gov/data-and-tools/data-management-policy-practices-resources/)"
+notes = "Four items (33-34 contigs each, 133 prokaryotic contigs >= 150 kb, 30.08 Mb total, 10 phyla, GC 35.5 to 74.8 percent, Eukaryota excluded) selected deterministically (seed 20261215) from JGI IMG/M soil metagenome 3300067032. Truth: IMG Prodigal + MetaGeneMark consensus annotation (27,134 complete cds, 91 cds5p, 89 ignore)."
+
+[datasets.soil-metag-long.runtime_reference_override]
+cpu = "deeprok"
+
+[datasets.code4]
+distribution = "internal"
+label = "jgi-diagnostic-code4"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 3600
+mem_gb = 16
+input_bases = 5820543
+items = true
+tags = ["nonstandard-code", "code4"]
+citation = "O'Leary NA et al. (2016) Reference sequence (RefSeq) database at NCBI. Nucleic Acids Res 44:D733-D745. doi:10.1093/nar/gkv1189"
+license = "NCBI RefSeq data; NCBI states no use restriction on its databases"
+
+[datasets.phage]
+distribution = "internal"
+label = "jgi-diagnostic-phage"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 3600
+mem_gb = 16
+input_bases = 2288044
+items = true
+tags = ["phage"]
+citation = "O'Leary NA et al. (2016) Reference sequence (RefSeq) database at NCBI. Nucleic Acids Res 44:D733-D745. doi:10.1093/nar/gkv1189"
+license = "NCBI RefSeq data; NCBI states no use restriction on its databases"
+
+[datasets.code25]
+distribution = "internal"
+label = "jgi-diagnostic-code25"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 1800
+mem_gb = 16
+input_bases = 12896568
+items = true
+tags = ["nonstandard-code", "code25"]
+citation = "O'Leary NA et al. (2016) Reference sequence (RefSeq) database at NCBI. Nucleic Acids Res 44:D733-D745. doi:10.1093/nar/gkv1189; Campbell JH et al. (2013) UGA is an additional glycine codon in uncultured SR1 bacteria from the human microbiota. Proc Natl Acad Sci USA 110:5540-5545. doi:10.1073/pnas.1303090110; Chaumeil PA, Hugenholtz P, Parks DH (2026) gTranslate: rapid and accurate translation table prediction for prokaryotic genomes. bioRxiv doi:10.64898/2026.05.24.727570; Melnykov A (2026) New genetic codes in bacteria and archaea identified with a fast k-mer based algorithm. bioRxiv doi:10.64898/2026.04.02.715157; Singleton CM et al. (2021) Connecting structure to function with the recovery of over 1000 high-quality metagenome-assembled genomes from activated sludge using long-read sequencing. Nat Commun 12:2009. doi:10.1038/s41467-021-22203-2"
+license = "NCBI RefSeq and GenBank data; NCBI states no use restriction on its databases"
+
+[datasets.short-fragments]
+distribution = "internal"
+label = "jgi-hard-short-fragments"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "hard"
+parent_group = "short-fragments"
+ranking_weight = 0.3
+cap_s = 3600
+mem_gb = 16
+input_bases = 27418979
+items = true
+tags = ["standard-code", "short-fragments"]
+citation = "O'Leary NA et al. (2016) Reference sequence (RefSeq) database at NCBI. Nucleic Acids Res 44:D733-D745. doi:10.1093/nar/gkv1189; Rho M, Tang H, Ye Y (2010) FragGeneScan: predicting genes in short and error-prone reads. Nucleic Acids Res 38:e191. doi:10.1093/nar/gkq747"
+license = "NCBI RefSeq data; NCBI states no use restriction on its databases"
+
+[datasets.soil-metag-diverse]
+preparation = "staged"
+origin_label = "Published"
+distribution = "public"
+release_history = "operator_only"
+tier = "hard"
+parent_group = "jgi-soil-3300067032"
+exclude_reference_families = ["prodigal", "metagenemark2"]
+ranking_weight = 0.3
+cap_s = 3600
+mem_gb = 64
+input_bases = 30024173
+items = true
+tags = ["standard-code", "metagenome"]
+citation = "JGI IMG/M public soil metagenome Taxon OID 3300067032 (https://img.jgi.doe.gov/). Chen I-MA et al. (2023) The IMG/M data management and analysis system v.7: content updates and new features. Nucleic Acids Res 51:D723-D732. doi:10.1093/nar/gkac976"
+license = "JGI Data Utilization Policy (unrestricted public metagenome on IMG/M; https://jgi.doe.gov/data-and-tools/data-management-policy-practices-resources/)"
+notes = "Four items (114-115 contigs each, 459 prokaryotic contigs of 50 to 100 kb, 30.02 Mb total, 15 phyla including 8 archaeal contigs, GC 32.6 to 74.5 percent, 291 contigs with >= 15 percent GeneMark-vs-Prodigal CDS disagreement, Eukaryota excluded) selected deterministically (seed 20261215) from JGI IMG/M soil metagenome 3300067032. Truth: IMG Prodigal + MetaGeneMark consensus annotation (26,507 complete cds, 357 cds5p, 312 ignore)."
+
+[datasets.soil-metag-diverse.runtime_reference_override]
+cpu = "deeprok"
+
+[datasets.recoded-phages]
+distribution = "internal"
+label = "jgi-diagnostic-recoded-phages"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 3600
+mem_gb = 16
+input_bases = 1389121
+items = true
+tags = ["nonstandard-code", "phage", "recoded"]
+citation = "O'Leary NA et al. (2016) Reference sequence (RefSeq) database at NCBI. Nucleic Acids Res 44:D733-D745. doi:10.1093/nar/gkv1189; Cook R, Telatin A, Bouras G, Camargo AP, Larralde M, Edwards RA, Adriaenssens EM (2024) Driving through stop signs: predicting stop codon reassignment improves functional annotation of bacteriophages. ISME Commun 4:ycae079. doi:10.1093/ismeco/ycae079"
+license = "NCBI RefSeq data; NCBI states no use restriction on its databases"
+
+[datasets.jgi-k12-fragments]
+distribution = "internal"
+preparation = "staged"
+label = "jgi-diagnostic-k12-fragments"
+origin_label = "JGI"
+release_history = "operator_only"
+tier = "diagnostic"
+cap_s = 900
+mem_gb = 32
+items = true
+tags = ["short-fragments"]
+public_notes = "Private fragmentation of a public K-12 annotation."
+
+[datasets.startlink-k12]
+citation = "Gemayel K, Lomsadze A, Borodovsky M (2021) StartLink and StartLink+: Prediction of Gene Starts in Prokaryotic Genomes. doi:10.3389/fbinf.2021.704157"
+preparation = "staged"
+primary_metric = "verified_start_recovery"
+origin_label = "Published"
+distribution = "public"
+release_history = "public_upstream_adapted"
+tier = "diagnostic"
+cap_s = 900
+mem_gb = 32
+items = true
+tags = ["isolates"]
+public_check = true
+notes = "StartLink-exp K-12 verified starts, with the arena whole-annotation CDS endpoint. https://doi.org/10.3389/fbinf.2021.704157"
+
+[tools]
+
+[tools.pyrodigal]
+package = "pyrodigal"
+gpu = false
+method_family = "prodigal"
+b_voter = true
+runtime_reference = "cpu"
+
+[tools.pyrodigal-meta]
+package = "pyrodigal"
+gpu = false
+method_family = "prodigal"
+b_voter = false
+runtime_reference = false
+
+[tools.prodigal]
+package = "prodigal"
+gpu = false
+method_family = "prodigal"
+b_voter = false
+runtime_reference = false
+
+[tools.pyrodigal-gv]
+package = "pyrodigal-gv"
+gpu = false
+method_family = "prodigal"
+b_voter = false
+runtime_reference = false
+
+[tools.metagenemark2]
+package = "metagenemark2"
+version = "4bc3434897597cfea56e7e094bbba2eb6d0001bd"
+gpu = false
+method_family = "metagenemark2"
+b_voter = true
+runtime_reference = false
+notes = "No conda package: tools/metagenemark2/build.sh builds MetaGeneMark-2 from GitHub gatech-genemark/MetaGeneMark-2 commit 4bc3434897597cfea56e7e094bbba2eb6d0001bd (licence CC BY-NC-SA 4.0)."
+
+[tools.glimmer3]
+package = "glimmer"
+gpu = false
+method_family = "glimmer3"
+b_voter = true
+runtime_reference = false
+
+[tools.balrog]
+package = "balrog"
+env = "genecalling-balrog"
+gpu = false
+method_family = "balrog"
+b_voter = true
+runtime_reference = false
+gpu_capable = false
+
+[tools.deeprok]
+package = "deeprok"
+version = "0.1.3+c2cbb3101005"
+env = "genecalling-balrog"
+gpu = false
+gpu_capable = false
+method_family = "deeprok"
+b_voter = true
+runtime_reference = false
+tracks = ["standard-code"]
+notes = "Pinned GitHub susanxu3/deeprok v0.1.3 commit c2cbb3101005eff5d32f58b5107b9a21a573c2e7 (MIT licence); built into bin/deeprok by tools/deeprok/build.sh and run on the genecalling-balrog CPU PyTorch environment. Single mode on isolates and meta mode on mixtures (table 11 only)."
+
+[tools.deeprok-gpu]
+package = "deeprok"
+version = "0.1.3+c2cbb3101005"
+env = "binning"
+gpu = true
+gpu_capable = true
+method_family = "deeprok"
+b_voter = false
+runtime_reference = false
+tracks = ["standard-code"]
+notes = "Same pinned susanxu3/deeprok v0.1.3 build run with --device cuda on the locked binning CUDA 12 PyTorch environment. Single mode on isolates and meta mode on mixtures (table 11 only)."
+
+[tools.deeprok-meta]
+package = "deeprok"
+version = "0.1.3+c2cbb3101005"
+env = "genecalling-balrog"
+gpu = false
+gpu_capable = false
+method_family = "deeprok"
+b_voter = false
+runtime_reference = false
+tracks = ["standard-code"]
+notes = "Same pinned susanxu3/deeprok v0.1.3 build, always run in -p meta (pass-1, no start-ranker self-training) mode."
+
+[tools.deepgenefinder]
+package = "deepgenefinder"
+version = "0.2.4+371b506106b9"
+env = "binning-cpu"
+gpu = false
+gpu_capable = false
+method_family = "deepgenefinder"
+b_voter = false
+runtime_reference = false
+notes = "DeepGeneFinder 0.2.4 from burstein-lab/DeepGeneFinder at 371b506106b9a0fb849e76d825250a3775036245. CPU PyTorch with lean_cl1_edge, automatic genetic code selection, binary reranker and partial calls on contigs, short fragments and metagenomes."
+
+[tools.deepgenefinder-gpu]
+package = "deepgenefinder"
+version = "0.2.4+371b506106b9"
+env = "binning"
+gpu = true
+gpu_capable = true
+method_family = "deepgenefinder"
+b_voter = false
+runtime_reference = false
+notes = "DeepGeneFinder 0.2.4 from burstein-lab/DeepGeneFinder at 371b506106b9a0fb849e76d825250a3775036245. CUDA PyTorch inference with NumPy ORF discovery and the same model and settings as the CPU entry."
+
+[tools.fraggenescan]
+package = "fraggenescan"
+gpu = false
+method_family = "fraggenescan"
+b_voter = true
+runtime_reference = false
+
+[tools.phanotate]
+package = "phanotate"
+gpu = false
+method_family = "phanotate"
+b_voter = true
+runtime_reference = false
+tracks = ["phage"]

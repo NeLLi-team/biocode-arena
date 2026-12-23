@@ -1,0 +1,430 @@
+[bench]
+scoring_version = "2.0.0"
+data_evaluator_sha256 = "db404e2e01d3f4ed80141323df469983b3108b3fde573d76a05c35b8be08ed34"
+data_catalog_sha256 = "a8eb06615531f714119ea0c72422d97d121dd98d9d5e9b1b4fd8b6124fd8ccd8"
+data_release = "variantcalling-public-20261125-v1"
+name = "variantcalling"
+env = "variantcalling"
+contract = "run.sh <reads.bam> <ref.fa> <out.vcf> <threads>"
+tool_dir = "variantcaller"
+run_inputs = ["reads.bam", "ref.fa"]
+out_name = "out.vcf"
+dev_set = "mini"
+dev_tags = ["illumina"]
+primary_metric = "f1"
+banned = ["deepvariant", "run_deepvariant", "dv_make_examples", "dv_call_variants", "clair3", "run_clair3.sh", "gatk", "HaplotypeCaller", "octopus", "freebayes", "freebayes-parallel", "bcftools", "strelka", "configureStrelkaGermlineWorkflow.py", "platypus", "varscan", "lofreq", "longshot", "pepper", "pbrun", "dragen", "sentieon", "deeptrio", "glnexus", "vardict"]
+report_metrics = [{key = "f1", label = "F1 (mean of SNP and INDEL)", direction = "higher", fmt = ".4f", primary = true}, {key = "snp_f1", label = "SNP F1", direction = "higher", fmt = ".4f"}, {key = "indel_f1", label = "INDEL F1", direction = "higher", fmt = ".4f"}, {key = "snp_precision", label = "SNP precision", direction = "higher", fmt = ".4f"}, {key = "snp_recall", label = "SNP recall", direction = "higher", fmt = ".4f"}, {key = "indel_precision", label = "INDEL precision", direction = "higher", fmt = ".4f"}, {key = "indel_recall", label = "INDEL recall", direction = "higher", fmt = ".4f"}, {key = "precision", label = "Precision", direction = "higher", fmt = ".4f"}, {key = "recall", label = "Recall", direction = "higher", fmt = ".4f"}, {key = "gt_err_rate", label = "Genotype error rate", direction = "lower", fmt = ".4f"}, {key = "n_truth", label = "Truth records", direction = "nominal", fmt = "int"}, {key = "snp_n_truth", label = "SNP truth records", direction = "nominal", fmt = "int"}, {key = "indel_n_truth", label = "INDEL truth records", direction = "nominal", fmt = "int"}, {key = "snp_truth_tp", label = "SNP truth TP", direction = "nominal", fmt = "int"}, {key = "snp_query_tp", label = "SNP query TP", direction = "nominal", fmt = "int"}, {key = "snp_query_fp", label = "SNP query FP", direction = "nominal", fmt = "int"}, {key = "snp_fp_gt", label = "SNP genotype FP", direction = "nominal", fmt = "int"}, {key = "indel_truth_tp", label = "INDEL truth TP", direction = "nominal", fmt = "int"}, {key = "indel_query_tp", label = "INDEL query TP", direction = "nominal", fmt = "int"}, {key = "indel_query_fp", label = "INDEL query FP", direction = "nominal", fmt = "int"}, {key = "indel_fp_gt", label = "INDEL genotype FP", direction = "nominal", fmt = "int"}]
+
+[bench.tracks]
+short = ["illumina"]
+long = ["hifi", "ont"]
+
+[datasets]
+
+[datasets.chr20-illumina-hg001-easy]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "easy"
+parent_group = "giab-hg001"
+ranking_weight = 0.03333333333333333
+cap_s = 7200
+mem_gb = 64
+tags = ["illumina"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Dwarshuis N et al. (2024) The GIAB genomic stratifications resource for human reference genomes. Nat Commun 15:9029. doi:10.1038/s41467-024-53260-y; Google Genomics / GIAB NovaSeq 6000 PCR-free 30x WGS (gs://brain-genomics-public/research/sequencing/grch38/bam/novaseq/wgs_pcr_free/30x/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the Illumina WGS BAMs come from the public gs://brain-genomics-public bucket, which states no licence on the objects"
+
+[datasets.chr20-illumina-hg002-medium]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "medium"
+parent_group = "giab-hg002"
+ranking_weight = 0.1
+cap_s = 7200
+mem_gb = 64
+tags = ["illumina"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Google Genomics / GIAB NovaSeq 6000 PCR-free 30x WGS (gs://brain-genomics-public/research/sequencing/grch38/bam/novaseq/wgs_pcr_free/30x/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the Illumina WGS BAMs come from the public gs://brain-genomics-public bucket, which states no licence on the objects"
+
+[datasets.chr20-illumina-hg005-hard]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "hard"
+parent_group = "giab-hg005"
+ranking_weight = 0.2
+cap_s = 7200
+mem_gb = 64
+tags = ["illumina"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Dwarshuis N et al. (2024) The GIAB genomic stratifications resource for human reference genomes. Nat Commun 15:9029. doi:10.1038/s41467-024-53260-y; Google Genomics / GIAB NovaSeq 6000 PCR-free 30x WGS (gs://brain-genomics-public/research/sequencing/grch38/bam/novaseq/wgs_pcr_free/30x/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the Illumina WGS BAMs come from the public gs://brain-genomics-public bucket, which states no licence on the objects"
+
+[datasets.chr20-hifi-hg001-medium]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "medium"
+parent_group = "giab-hg001"
+ranking_weight = 0.1
+cap_s = 7200
+mem_gb = 64
+tags = ["hifi"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; GIAB PacBio HiFi Sequel II chemistry 2.0 15kb/20kb GRCh38 alignments (NCBI FTP ReferenceSamples/giab/data/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI"
+
+[datasets.chr20-hifi-hg002-hard]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "hard"
+parent_group = "giab-hg002"
+ranking_weight = 0.2
+cap_s = 7200
+mem_gb = 64
+tags = ["hifi"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Dwarshuis N et al. (2024) The GIAB genomic stratifications resource for human reference genomes. Nat Commun 15:9029. doi:10.1038/s41467-024-53260-y; GIAB PacBio HiFi Sequel II chemistry 2.0 15kb/20kb GRCh38 alignments (NCBI FTP ReferenceSamples/giab/data/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI"
+
+[datasets.chr20-hifi-hg005-easy]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "easy"
+parent_group = "giab-hg005"
+ranking_weight = 0.03333333333333333
+cap_s = 7200
+mem_gb = 64
+tags = ["hifi"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Dwarshuis N et al. (2024) The GIAB genomic stratifications resource for human reference genomes. Nat Commun 15:9029. doi:10.1038/s41467-024-53260-y; GIAB PacBio HiFi Sequel II chemistry 2.0 15kb/20kb GRCh38 alignments (NCBI FTP ReferenceSamples/giab/data/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI"
+
+[datasets.chr20-ont-hg001-hard]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "hard"
+parent_group = "giab-hg001"
+ranking_weight = 0.2
+cap_s = 7200
+mem_gb = 64
+tags = ["ont"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Dwarshuis N et al. (2024) The GIAB genomic stratifications resource for human reference genomes. Nat Commun 15:9029. doi:10.1038/s41467-024-53260-y; Oxford Nanopore Technologies EPI2ME Open Data GIAB 2025.01 R10.4.1 Kit 14 Dorado v5.0.0 SUP (s3://ont-open-data/giab_2025.01/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; ONT Open Data are distributed under EPI2ME Open Data terms (https://labs.epi2me.io/dataindex/)"
+
+[datasets.chr20-ont-hg002-easy]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "easy"
+parent_group = "giab-hg002"
+ranking_weight = 0.03333333333333333
+cap_s = 7200
+mem_gb = 64
+tags = ["ont"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Dwarshuis N et al. (2024) The GIAB genomic stratifications resource for human reference genomes. Nat Commun 15:9029. doi:10.1038/s41467-024-53260-y; Oxford Nanopore Technologies EPI2ME Open Data GIAB 2025.01 R10.4.1 Kit 14 Dorado v5.0.0 SUP (s3://ont-open-data/giab_2025.01/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; ONT Open Data are distributed under EPI2ME Open Data terms (https://labs.epi2me.io/dataindex/)"
+
+[datasets.chr20-ont-hg005-medium]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "medium"
+parent_group = "giab-hg005"
+ranking_weight = 0.1
+cap_s = 7200
+mem_gb = 64
+tags = ["ont"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Oxford Nanopore Technologies EPI2ME Open Data GIAB 2025.01 R10.4.1 Kit 14 Dorado v5.0.0 SUP (s3://ont-open-data/giab_2025.01/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; ONT Open Data are distributed under EPI2ME Open Data terms (https://labs.epi2me.io/dataindex/)"
+
+[datasets.chr20-illumina-hg001-full]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["illumina"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Google Genomics / GIAB NovaSeq 6000 PCR-free 30x WGS (gs://brain-genomics-public/research/sequencing/grch38/bam/novaseq/wgs_pcr_free/30x/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the Illumina WGS BAMs come from the public gs://brain-genomics-public bucket, which states no licence on the objects"
+
+[datasets.chr20-illumina-hg005-full]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["illumina"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Google Genomics / GIAB NovaSeq 6000 PCR-free 30x WGS (gs://brain-genomics-public/research/sequencing/grch38/bam/novaseq/wgs_pcr_free/30x/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the Illumina WGS BAMs come from the public gs://brain-genomics-public bucket, which states no licence on the objects"
+
+[datasets.chr20-hifi-hg002-full]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["hifi"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; GIAB PacBio HiFi Sequel II chemistry 2.0 15kb/20kb GRCh38 alignments (NCBI FTP ReferenceSamples/giab/data/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI"
+
+[datasets.chr20-hifi-hg005-full]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["hifi"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; GIAB PacBio HiFi Sequel II chemistry 2.0 15kb/20kb GRCh38 alignments (NCBI FTP ReferenceSamples/giab/data/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI"
+
+[datasets.chr20-ont-hg001-full]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["ont"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Oxford Nanopore Technologies EPI2ME Open Data GIAB 2025.01 R10.4.1 Kit 14 Dorado v5.0.0 SUP (s3://ont-open-data/giab_2025.01/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; ONT Open Data are distributed under EPI2ME Open Data terms (https://labs.epi2me.io/dataindex/)"
+
+[datasets.chr20-ont-hg002-full]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["ont"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Oxford Nanopore Technologies EPI2ME Open Data GIAB 2025.01 R10.4.1 Kit 14 Dorado v5.0.0 SUP (s3://ont-open-data/giab_2025.01/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; ONT Open Data are distributed under EPI2ME Open Data terms (https://labs.epi2me.io/dataindex/)"
+
+[datasets.chr20-illumina-hg002-v50q]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["illumina"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Olson ND et al. (2026) The Genome In A Bottle HG002 assembly-based variant benchmark set (v5.0q, draft). bioRxiv, https://www.biorxiv.org/content/10.64898/2026.09.23.752440v1; Google Genomics / GIAB NovaSeq 6000 PCR-free 30x WGS (gs://brain-genomics-public/research/sequencing/grch38/bam/novaseq/wgs_pcr_free/30x/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the Illumina WGS BAMs come from the public gs://brain-genomics-public bucket, which states no licence on the objects"
+
+[datasets.chr20-hifi-hg002-v50q]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["hifi"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Olson ND et al. (2026) The Genome In A Bottle HG002 assembly-based variant benchmark set (v5.0q, draft). bioRxiv, https://www.biorxiv.org/content/10.64898/2026.09.23.752440v1; Dwarshuis N et al. (2024) The GIAB genomic stratifications resource for human reference genomes. Nat Commun 15:9029. doi:10.1038/s41467-024-53260-y; GIAB PacBio HiFi Sequel II chemistry 2.0 15kb/20kb GRCh38 alignments (NCBI FTP ReferenceSamples/giab/data/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI"
+
+[datasets.chr20-ont-hg002-v50q]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["ont"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Olson ND et al. (2026) The Genome In A Bottle HG002 assembly-based variant benchmark set (v5.0q, draft). bioRxiv, https://www.biorxiv.org/content/10.64898/2026.09.23.752440v1; Dwarshuis N et al. (2024) The GIAB genomic stratifications resource for human reference genomes. Nat Commun 15:9029. doi:10.1038/s41467-024-53260-y; Oxford Nanopore Technologies EPI2ME Open Data GIAB 2025.01 R10.4.1 Kit 14 Dorado v5.0.0 SUP (s3://ont-open-data/giab_2025.01/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; ONT Open Data are distributed under EPI2ME Open Data terms (https://labs.epi2me.io/dataindex/)"
+
+[datasets.chr20-illumina-hg002-10x-s1]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["illumina"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Dwarshuis N et al. (2024) The GIAB genomic stratifications resource for human reference genomes. Nat Commun 15:9029. doi:10.1038/s41467-024-53260-y; Google Genomics / GIAB NovaSeq 6000 PCR-free 30x WGS (gs://brain-genomics-public/research/sequencing/grch38/bam/novaseq/wgs_pcr_free/30x/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the Illumina WGS BAMs come from the public gs://brain-genomics-public bucket, which states no licence on the objects"
+
+[datasets.chr20-illumina-hg002-10x-s2]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["illumina"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Dwarshuis N et al. (2024) The GIAB genomic stratifications resource for human reference genomes. Nat Commun 15:9029. doi:10.1038/s41467-024-53260-y; Google Genomics / GIAB NovaSeq 6000 PCR-free 30x WGS (gs://brain-genomics-public/research/sequencing/grch38/bam/novaseq/wgs_pcr_free/30x/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the Illumina WGS BAMs come from the public gs://brain-genomics-public bucket, which states no licence on the objects"
+
+[datasets.chr20-illumina-hg002-10x-s3]
+distribution = "internal"
+origin_label = "Published"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["illumina"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Dwarshuis N et al. (2024) The GIAB genomic stratifications resource for human reference genomes. Nat Commun 15:9029. doi:10.1038/s41467-024-53260-y; Google Genomics / GIAB NovaSeq 6000 PCR-free 30x WGS (gs://brain-genomics-public/research/sequencing/grch38/bam/novaseq/wgs_pcr_free/30x/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the Illumina WGS BAMs come from the public gs://brain-genomics-public bucket, which states no licence on the objects"
+
+[datasets.chr20-easy]
+distribution = "internal"
+label = "jgi-diagnostic-chr20-hg003-ilmn"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["illumina"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the chr20 BAMs come from the public gs://deepvariant bucket, which states no licence on the objects"
+
+[datasets.chr20-medium]
+distribution = "internal"
+label = "jgi-diagnostic-chr20-hg004-ilmn"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["illumina"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the chr20 BAMs come from the public gs://deepvariant bucket, which states no licence on the objects"
+
+[datasets.chr20-hard]
+distribution = "internal"
+label = "jgi-diagnostic-chr20-hg002-v50q"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["illumina"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; GIAB HG002 v5.0q small-variant benchmark from the T2T-Q100 assembly (draft, https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG002_NA24385_son/v5.0q/)"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the chr20 BAMs come from the public gs://deepvariant bucket, which states no licence on the objects"
+
+[datasets.chr20-hifi]
+distribution = "internal"
+label = "jgi-diagnostic-chr20-hg003-hifi"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["hifi"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; DeepVariant PacBio case study (HG003 Revio SPRQ chr20), https://github.com/google/deepvariant/blob/r1.10/docs/deepvariant-pacbio-model-case-study.md"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the chr20 BAM comes from the public gs://deepvariant bucket, which states no licence on the objects"
+
+[datasets.chr20-ont]
+distribution = "internal"
+label = "jgi-diagnostic-chr20-hg003-ont"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["ont"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; DeepVariant ONT R10.4 simplex case study (HG003 ultra-long chr20), https://github.com/google/deepvariant/blob/r1.10/docs/deepvariant-ont-r104-simplex-case-study.md"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the chr20 BAM comes from the public gs://deepvariant bucket, which states no licence on the objects"
+
+[datasets.chr20-difficult]
+distribution = "internal"
+label = "jgi-diagnostic-chr20-hg002-difficult"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["illumina"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Olson ND et al. (2026) The Genome In A Bottle HG002 assembly-based variant benchmark set (v5.0q, draft). bioRxiv, https://www.biorxiv.org/content/10.64898/2026.09.23.752440v1; Dwarshuis N et al. (2024) The GIAB genomic stratifications resource for human reference genomes. Nat Commun 15:9029. doi:10.1038/s41467-024-53260-y"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the chr20 BAMs come from the public gs://deepvariant bucket, which states no licence on the objects"
+
+[datasets.chr20-difficult-10x]
+distribution = "internal"
+label = "jgi-diagnostic-chr20-hg002-difficult-10x"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "diagnostic"
+cap_s = 7200
+mem_gb = 64
+tags = ["illumina"]
+citation = "Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. doi:10.1038/s41587-019-0054-x; Olson ND et al. (2026) The Genome In A Bottle HG002 assembly-based variant benchmark set (v5.0q, draft). bioRxiv, https://www.biorxiv.org/content/10.64898/2026.09.23.752440v1; Dwarshuis N et al. (2024) The GIAB genomic stratifications resource for human reference genomes. Nat Commun 15:9029. doi:10.1038/s41467-024-53260-y"
+license = "GIAB data are a US government (NIST) work distributed without restriction; GRCh38 is public domain at NCBI; the chr20 BAMs come from the public gs://deepvariant bucket, which states no licence on the objects"
+
+[datasets.jgi-giab-window]
+distribution = "internal"
+preparation = "staged"
+label = "jgi-diagnostic-giab-window"
+origin_label = "JGI"
+release_history = "operator_only"
+tier = "diagnostic"
+cap_s = 3600
+mem_gb = 32
+tags = ["illumina"]
+public_notes = "Private window from public GIAB data."
+
+[datasets.deepvariant-hg001-quickstart]
+truth_release = "GIAB HG001 (DeepVariant quickstart 45f26275)"
+citation = "Google DeepVariant. HG001 quick-start benchmark data. Pinned instructions: https://github.com/google/deepvariant/blob/45f2627504c59785ea2b88d0256a2ec347bce7b4/docs/deepvariant-quick-start.md"
+preparation = "staged"
+origin_label = "Published"
+distribution = "public"
+release_history = "public_upstream_adapted"
+tier = "diagnostic"
+cap_s = 3600
+mem_gb = 32
+tags = ["illumina"]
+public_check = true
+notes = "Published DeepVariant HG001 quickstart, pinned to revision 45f2627504c59785ea2b88d0256a2ec347bce7b4. https://github.com/google/deepvariant/blob/45f2627504c59785ea2b88d0256a2ec347bce7b4/docs/deepvariant-quick-start.md"
+
+[tools]
+
+[tools.deepvariant]
+package = "deepvariant"
+tracks = ["short", "long"]
+version = "1.10.0@sha256:962e5a83b1d7"
+gpu = false
+method_family = "deepvariant"
+b_voter = true
+runtime_reference = "cpu"
+notes = "DeepVariant 1.10.0 from the pinned image google/deepvariant@sha256:962e5a83b1d76aae6990625d47102785f791603f2138aa1fa9aa4fb6a2eecbe6 through Docker or a prepared Apptainer SIF (the bioconda build has no binaries or models). The model type follows the PL of the BAM: WGS, PACBIO or ONT_R104. Slurm measures foreground Apptainer runs in the capped step. Docker containers sit outside the harness cgroup: the wrapper passes --cpus, --cpuset-cpus and --memory, and it writes the container's own peak memory and CPU time to .nbb-container-usage.json (keys peak_rss_gb and cpu_s) in the working directory for the harness to add to the record."
+
+[tools.clair3]
+package = "clair3"
+env = "variantcalling-clair3"
+tracks = ["short", "long"]
+gpu = false
+method_family = "clair3"
+b_voter = true
+runtime_reference = false
+gpu_capable = false
+notes = "Clair3 2.0.3 from the pixi env variantcalling-clair3 (python 3.11). The platform and bundled model follow the PL of the BAM: ilmn / ilmn, hifi / hifi_sequel2 (Sequel II chemistry 2.0 data) or ont / r1041_e82_400bps_sup_v500 (R10.4.1 Kit 14, Dorado v5.0.0 SUP). build.sh verifies the two preinstalled Illumina realigner libraries."
+
+[tools.gatk]
+package = "gatk4"
+tracks = ["short"]
+gpu = false
+method_family = "gatk"
+b_voter = true
+runtime_reference = false
+notes = "HaplotypeCaller followed by class-specific SNP and indel hard filters. A fifth wrapper argument --raw selects the unfiltered comparison."
+
+[tools.freebayes]
+package = "freebayes"
+tracks = ["short"]
+gpu = false
+method_family = "freebayes"
+b_voter = true
+runtime_reference = false
+notes = "One thread runs serial FreeBayes. With more threads, balanced chr20 scatter/gather is the qualified default. The optional fifth argument --serial forces serial calling, and --parallel selects the default."
+
+[tools.bcftools]
+package = "bcftools"
+tracks = ["short"]
+gpu = false
+method_family = "bcftools"
+b_voter = true
+runtime_reference = false

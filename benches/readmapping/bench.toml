@@ -1,0 +1,313 @@
+[bench]
+scoring_version = "2.1.0"
+data_evaluator_sha256 = "83a201a53e6db624bfa07061855d9ee37e28eed29997120a57d6bcc2d08e18d4"
+data_catalog_sha256 = "77abe021429fb0d60d27d7457b72afff53e176524fbbc87801eae98d26f2f8b1"
+data_release = "readmapping-public-20261125-v1"
+name = "readmapping"
+env = "readmapping"
+contract = "run.sh <ref.fa> <manifest.tsv> <out.sam> <threads>"
+tool_dir = "mapper"
+run_inputs = ["ref.fa", "manifest.tsv"]
+out_name = "out.sam"
+dev_set = "mini"
+dev_tags = ["illumina"]
+primary_metric = "f1"
+banned = ["bwa", "bwa-mem", "bwa-mem2", "bwa-mem3", "bowtie", "bowtie2", "bowtie2-align-s", "bowtie2-build", "minimap2", "mm2-fast", "strobealign", "dragen-os", "dragmap", "snap-aligner", "ngm", "nextgenmap", "novoalign", "stampy", "gem-mapper", "lastal", "hisat2", "star", "abra2", "winnowmap", "lra", "ngmlr", "pbmm2", "parabricks", "pbrun"]
+report_metrics = [{key = "f1", label = "All-placement F1", direction = "higher", fmt = ".4f", primary = true}, {key = "f1_mapq20", label = "F1 at MAPQ ≥20", direction = "higher", fmt = ".4f"}, {key = "ap_mapq", label = "MAPQ average precision", direction = "higher", fmt = ".4f"}, {key = "mapq255_fraction", label = "MAPQ unavailable", direction = "nominal", fmt = ".4f"}, {key = "oracle_f1", label = "Oracle threshold F1", direction = "higher", fmt = ".4f"}, {key = "precision", label = "Precision", direction = "higher", fmt = ".4f", primary = false}, {key = "recall", label = "Recall", direction = "higher", fmt = ".4f", primary = false}, {key = "wrong_q30", label = "Wrong at MAPQ 30–254", direction = "lower", fmt = ".4f", primary = false}, {key = "cigar_replay_n", label = "Alignments replayed", direction = "nominal", fmt = "int"}, {key = "frac_mapped", label = "Mapped", direction = "higher", fmt = "pct", primary = false}, {key = "frac_pair_ok", label = "Pairs correct", direction = "higher", fmt = "pct", primary = false}, {key = "recall_q20", label = "Eligible reads correct at MAPQ ≥20", direction = "higher", fmt = "pct", primary = false}, {key = "interior_recall_q20", label = "Repeat-interior reads correct at MAPQ ≥20", direction = "higher", fmt = "pct", primary = false}]
+
+[bench.tracks]
+short = ["illumina"]
+long = ["ont", "hifi"]
+hifi = ["hifi"]
+
+[dev]
+
+[dev.mini]
+citation = "Engel SR et al. (2014) The reference genome sequence of Saccharomyces cerevisiae: then and now. G3 4:389-398. doi:10.1534/g3.113.008995; reads: Holtgrewe M (2010) Mason: a read simulator for second generation sequencing data. Technical Report TR-B-10-06, Freie Universitaet Berlin. doi:10.17169/refubium-22374"
+license = "NCBI RefSeq assembly, public domain; mason2 is BSD-3-Clause"
+notes = "300,000 read pairs (2x100) from S. cerevisiae S288C R64. mason_variator donor, seed 1101, 2 haplotypes, SNP rate 0.02, small indel rate 0.003 (1 to 6 bp). mason_simulator seed 1101, fragment size 350 (sd 100), mismatch scale 4, insertion and deletion error rate 0.0005. Truth is visible in the dev kit."
+source_urls = ["https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/146/045/GCF_000146045.2_R64/GCF_000146045.2_R64_genomic.fna.gz"]
+source_bytes = [3843460]
+source_sha256 = ["1ec41f951b35f2752d5065edeafe6972455609d4383fb36dae12519a60b27a73"]
+
+[datasets]
+
+[datasets.ecoli-pe150]
+distribution = "internal"
+label = "jgi-easy-ecoli-pe150"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "easy"
+parent_group = "ecoli-k12"
+ranking_weight = 0.1
+cap_s = 900
+mem_gb = 8
+tags = ["illumina"]
+input_bases = 180000000
+citation = "Blattner FR et al. (1997) The complete genome sequence of Escherichia coli K-12. Science 277:1453-1462. doi:10.1126/science.277.5331.1453; reads: Holtgrewe M (2010) Mason: a read simulator for second generation sequencing data. Technical Report TR-B-10-06, Freie Universitaet Berlin. doi:10.17169/refubium-22374"
+license = "NCBI RefSeq assembly, public domain; mason2 is BSD-3-Clause"
+
+[datasets.dmel-pe150]
+distribution = "internal"
+label = "jgi-medium-dmel-pe150"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "medium"
+parent_group = "dmel-donor-1301"
+ranking_weight = 0.1
+cap_s = 3600
+mem_gb = 32
+tags = ["illumina"]
+input_bases = 1500000000
+citation = "Hoskins RA et al. (2015) The Release 6 reference sequence of the Drosophila melanogaster genome. Genome Res 25:445-458. doi:10.1101/gr.185579.114; reads: Holtgrewe M (2010) Mason: a read simulator for second generation sequencing data. Technical Report TR-B-10-06, Freie Universitaet Berlin. doi:10.17169/refubium-22374"
+license = "NCBI RefSeq assembly, public domain; mason2 is BSD-3-Clause"
+
+[datasets.chr20-pe150]
+distribution = "internal"
+label = "jgi-hard-chr20-pe150"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "hard"
+parent_group = "human-chr20"
+ranking_weight = 0.2
+cap_s = 3600
+mem_gb = 16
+tags = ["illumina"]
+input_bases = 1290000000
+citation = "Schneider VA et al. (2017) Evaluation of GRCh38 and de novo haploid genome assemblies demonstrates the enduring quality of the reference assembly. Genome Res 27:849-864. doi:10.1101/gr.213611.116; donor variants: Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. doi:10.1016/j.xgen.2022.100128; reads: Holtgrewe M (2010) Mason: a read simulator for second generation sequencing data. Technical Report TR-B-10-06, Freie Universitaet Berlin. doi:10.17169/refubium-22374"
+license = "UCSC hg38 sequence, public data; GIAB HG002 benchmark VCF, US government (NIST) work distributed without restriction; mason2 is BSD-3-Clause"
+
+[datasets.dmel-ont]
+distribution = "internal"
+label = "jgi-medium-dmel-ont"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "medium"
+parent_group = "dmel-donor-1301"
+ranking_weight = 0.1
+cap_s = 3600
+mem_gb = 16
+tags = ["ont"]
+input_bases = 720221409
+citation = "Hoskins RA et al. (2015) The Release 6 reference sequence of the Drosophila melanogaster genome. Genome Res 25:445-458. doi:10.1101/gr.185579.114; reads: Ono Y, Hamada M, Asai K (2022) PBSIM3: a simulator for all types of PacBio and ONT long reads. NAR Genomics and Bioinformatics 4:lqac092. doi:10.1093/nargab/lqac092"
+license = "NCBI RefSeq assembly, public domain; mason2 is BSD-3-Clause; PBSIM3 is GPL-2.0"
+
+[datasets.dmel-hifi]
+distribution = "internal"
+label = "jgi-medium-dmel-hifi"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "medium"
+parent_group = "dmel-donor-1301"
+ranking_weight = 0.1
+cap_s = 3600
+mem_gb = 16
+tags = ["hifi"]
+input_bases = 672702481
+citation = "Hoskins RA et al. (2015) The Release 6 reference sequence of the Drosophila melanogaster genome. Genome Res 25:445-458. doi:10.1101/gr.185579.114; reads: Ono Y, Hamada M, Asai K (2022) PBSIM3: a simulator for all types of PacBio and ONT long reads. NAR Genomics and Bioinformatics 4:lqac092. doi:10.1093/nargab/lqac092; HiFi consensus: Wenger AM et al. (2019) Accurate circular consensus long-read sequencing improves variant detection and assembly of a human genome. Nat Biotechnol 37:1155-1162. doi:10.1038/s41587-019-0217-9"
+license = "NCBI RefSeq assembly, public domain; mason2 is BSD-3-Clause; PBSIM3 is GPL-2.0; ccs is BSD-3-Clause-Clear"
+
+[datasets.maize-pe100]
+distribution = "internal"
+label = "jgi-hard-maize-pe100"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "hard"
+parent_group = "maize-b73-chr10"
+ranking_weight = 0.2
+cap_s = 3600
+mem_gb = 16
+tags = ["illumina"]
+input_bases = 750000000
+citation = "Hufford MB et al. (2021) De novo assembly, annotation, and comparative analysis of 26 diverse maize genomes. Science 373:655-662. doi:10.1126/science.abg5289; short reads on repeat-rich genomes: Sahlin K (2022) Strobealign: flexible seed size enables ultra-fast and accurate read alignment. Genome Biol 23:260. doi:10.1186/s13059-022-02831-7; reads: Holtgrewe M (2010) Mason: a read simulator for second generation sequencing data. Technical Report TR-B-10-06, Freie Universitaet Berlin. doi:10.17169/refubium-22374"
+license = "NCBI RefSeq assembly, public domain; mason2 is BSD-3-Clause"
+
+[datasets.divergent-pe150]
+distribution = "internal"
+label = "jgi-hard-divergent-pe150"
+origin_label = "JGI"
+release_history = "no_pinned_release_rebuild_from_upstream"
+tier = "hard"
+parent_group = "dmel-divergent-donor"
+ranking_weight = 0.2
+cap_s = 3600
+mem_gb = 32
+tags = ["illumina"]
+input_bases = 1440000000
+citation = "Hoskins RA et al. (2015) The Release 6 reference sequence of the Drosophila melanogaster genome. Genome Res 25:445-458. doi:10.1101/gr.185579.114; divergent references: Mohn RA, Garner M, Manos PS, Hipp AL (2025) Variant calling in the Goldilocks zone: how reference genome choice and read mapping stringency impact heterozygosity estimates and phylogenetic analyses. Mol Ecol Resour 26:e70079. doi:10.1111/1755-0998.70079; reads: Holtgrewe M (2010) Mason: a read simulator for second generation sequencing data. Technical Report TR-B-10-06, Freie Universitaet Berlin. doi:10.17169/refubium-22374"
+license = "NCBI RefSeq assembly, public domain; mason2 is BSD-3-Clause"
+
+[datasets.jgi-yeast-pairs]
+distribution = "internal"
+preparation = "staged"
+label = "jgi-diagnostic-yeast-pairs"
+origin_label = "JGI"
+release_history = "operator_only"
+tier = "diagnostic"
+cap_s = 3600
+mem_gb = 32
+tags = ["illumina"]
+public_notes = "New paired-read simulation from public yeast reference sequence."
+
+[datasets.blend-yeast-ont]
+citation = "Firtina C (2022) BLEND yeast ONT PBSIM2 benchmark dataset. Zenodo. doi:10.5281/zenodo.7261655"
+preparation = "staged"
+origin_label = "Published"
+distribution = "public"
+release_history = "public_upstream_adapted"
+tier = "diagnostic"
+cap_s = 3600
+mem_gb = 32
+tags = ["ont"]
+public_check = true
+notes = "Complete BLEND simulated yeast ONT panel, anonymized with constant FASTQ quality. https://doi.org/10.5281/zenodo.7261655"
+
+[datasets.maize-moderate-pe150]
+distribution = "hold"
+score_cap_s = 900
+input_bases = 327519900
+tier = "diagnostic"
+origin_label = "Source unconfirmed"
+release_history = "new_simulation"
+cap_s = 3600
+mem_gb = 64
+tags = ["illumina"]
+citation = "Hufford et al. (2021), doi:10.1126/science.abg5289. Tolstoganov et al. (2026), doi:10.1186/s13059-026-04017-x."
+
+[datasets.maize-divergent-pe150]
+distribution = "hold"
+score_cap_s = 900
+input_bases = 327519600
+tier = "diagnostic"
+origin_label = "Source unconfirmed"
+release_history = "new_simulation"
+cap_s = 3600
+mem_gb = 64
+tags = ["illumina"]
+citation = "Hufford et al. (2021), doi:10.1126/science.abg5289. Tolstoganov et al. (2026), doi:10.1186/s13059-026-04017-x."
+
+[datasets.chm13-segdup-pe150]
+distribution = "hold"
+score_cap_s = 900
+input_bases = 38479500
+tier = "diagnostic"
+origin_label = "Source unconfirmed"
+release_history = "new_simulation"
+cap_s = 3600
+mem_gb = 96
+tags = ["illumina"]
+citation = "Nurk et al. (2022), doi:10.1126/science.abj6987. GIAB genome stratifications v3.6 and UCSC hs1 SEDEF alignments."
+
+[datasets.chm13-segdup-hifi]
+distribution = "hold"
+score_cap_s = 900
+input_bases = 96619140
+tier = "diagnostic"
+origin_label = "Source unconfirmed"
+release_history = "new_simulation"
+cap_s = 3600
+mem_gb = 64
+tags = ["hifi"]
+citation = "Nurk et al. (2022), doi:10.1126/science.abj6987. GIAB genome stratifications v3.6 and UCSC hs1 SEDEF alignments."
+
+[datasets.chm13-segdup-ont]
+distribution = "hold"
+score_cap_s = 900
+input_bases = 96633848
+tier = "diagnostic"
+origin_label = "Source unconfirmed"
+release_history = "new_simulation"
+cap_s = 3600
+mem_gb = 64
+tags = ["ont"]
+citation = "Nurk et al. (2022), doi:10.1126/science.abj6987. GIAB genome stratifications v3.6 and UCSC hs1 SEDEF alignments."
+
+[tools]
+
+[tools.bwa-mem2]
+package = "bwa-mem2"
+tracks = ["short"]
+gpu = false
+method_family = "bwa-mem2"
+b_voter = true
+runtime_reference = false
+
+[tools.minimap2]
+package = "minimap2"
+tracks = ["short", "long"]
+gpu = false
+method_family = "minimap2"
+b_voter = true
+runtime_reference = "cpu"
+
+[tools.strobealign]
+package = "strobealign"
+tracks = ["short"]
+gpu = false
+method_family = "strobealign"
+b_voter = true
+runtime_reference = false
+
+[tools.bowtie2]
+package = "bowtie2"
+tracks = ["short"]
+gpu = false
+method_family = "bowtie2"
+b_voter = true
+runtime_reference = false
+
+[tools.dragmap]
+package = "dragmap"
+tracks = ["short"]
+gpu = false
+method_family = "dragmap"
+b_voter = true
+runtime_reference = false
+
+[tools.snap-aligner]
+package = "snap-aligner"
+tracks = ["short"]
+gpu = false
+method_family = "snap-aligner"
+b_voter = true
+runtime_reference = false
+
+[tools.nextgenmap]
+package = "nextgenmap"
+tracks = ["short"]
+gpu = false
+method_family = "nextgenmap"
+b_voter = true
+runtime_reference = false
+
+[tools.winnowmap]
+package = "winnowmap"
+tracks = ["long"]
+gpu = false
+method_family = "winnowmap"
+b_voter = true
+runtime_reference = false
+
+[tools.lra]
+package = "lra"
+tracks = ["long"]
+gpu = false
+method_family = "lra"
+b_voter = true
+runtime_reference = false
+
+[tools.ngmlr]
+package = "ngmlr"
+tracks = ["long"]
+gpu = false
+method_family = "ngmlr"
+b_voter = true
+runtime_reference = false
+
+[tools.pbmm2]
+package = "pbmm2"
+tracks = ["hifi"]
+gpu = false
+method_family = "minimap2"
+b_voter = false
+runtime_reference = false

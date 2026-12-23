@@ -1,0 +1,11 @@
+[project]
+name = "biocode-arena"
+version = "1.0.0"
+description = "Bioinformatics benchmark harness and submission kit for BioCode Arena."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+norecursedirs = [".pixi", "work", "data", ".*", "build", "dist", "node_modules"]

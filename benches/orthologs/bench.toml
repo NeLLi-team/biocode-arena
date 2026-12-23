@@ -1,0 +1,235 @@
+[bench]
+name = "orthologs"
+env = "orthologs"
+contract = "run.sh <proteomes.tar> <out.tsv> <threads>"
+tool_dir = "orthologs"
+run_inputs = ["proteomes.tar"]
+out_name = "orthogroups.tsv"
+dev_set = "mini"
+primary_metric = "weighted_pair_f1"
+scoring_version = "1.1.0"
+banned = ["orthofinder", "proteinortho", "broccoli", "sonicparanoid", "orthohmm", "oma", "fastortho", "inparanoid", "mcl", "diamond", "mmseqs", "blastp", "makeblastdb", "hmmer", "hmmsearch", "phmmer", "jackhmmer", "cd-hit", "cdhit", "usearch", "vsearch", "linclust", "mafft", "muscle", "iqtree", "fasttree", "raxml", "foldseek", "parasail"]
+report_metrics = [{key = "weighted_pair_f1", label = "Weighted pair F1", direction = "higher", fmt = ".4f", primary = true}, {key = "bcubed_precision_curated", label = "Curated B-cubed precision", direction = "higher", fmt = ".4f"}, {key = "bcubed_recall_curated", label = "Curated B-cubed recall", direction = "higher", fmt = ".4f"}, {key = "bcubed_f1_curated", label = "Curated B-cubed F1", direction = "higher", fmt = ".4f"}, {key = "bcubed_precision_all", label = "All-member B-cubed precision", direction = "higher", fmt = ".4f"}, {key = "bcubed_f1_all", label = "All-member B-cubed F1", direction = "higher", fmt = ".4f"}, {key = "macro_f1", label = "Macro family pair F1", direction = "higher", fmt = ".4f"}, {key = "weighted_pair_precision", label = "Weighted precision", direction = "higher", fmt = ".4f"}, {key = "weighted_pair_recall", label = "Weighted recall", direction = "higher", fmt = ".4f"}, {key = "reference_families_exact", label = "Exact families", direction = "higher", fmt = "int"}, {key = "predicted_groups", label = "Predicted groups", direction = "nominal", fmt = "int"}]
+
+[datasets]
+
+[datasets.ygob-conserved]
+label = "YGOB conserved"
+tier = "easy"
+parent_group = "ygob"
+ranking_weight = 0.05
+secondary_panel = "closed-world"
+secondary_weight = 0.125
+cap_s = 14400
+score_cap_s = 600
+mem_gb = 128
+origin_label = "Published"
+distribution = "public"
+release_history = "public_upstream_adapted"
+citation = "Byrne KP, Wolfe KH (2005) The Yeast Gene Order Browser: combining curated homology and syntenic context reveals gene fate in polyploid species. Genome Research 15:1456-1461. doi:10.1101/gr.3672305; YGOB v7, August 2012."
+license = "YGOB public data release (http://ygob.ucd.ie/)"
+source_urls = ["http://ygob.ucd.ie/ygob/data/v7-Aug2012/AA.fsa", "http://ygob.ucd.ie/ygob/data/v7-Aug2012/Pillars.tab", "http://ygob.ucd.ie/ygob/data/v7-Aug2012/README"]
+source_bytes = [68932999, 2778211, 4958]
+source_sha256 = ["f4b8389493b567a688650d6b6c41003a9346649e150efabdf7c8b6f15ac8f356", "162c1919b762f34006d0be8ea00b090531ea6c67be43d63b6bf683c4bc48212b", "162fb37cf0f7a50b44fae47f0d2c2f9b126b728660b65d9bee8d3175af8317f6"]
+notes = "200 single-copy ancestral pillars across six budding yeasts (1,200 proteins). Disjoint from ygob-retention and dev/mini."
+
+[datasets.qfo-vgnc-mammals]
+label = "VGNC mammals"
+tier = "easy"
+parent_group = "qfo-vgnc-mammals"
+ranking_weight = 0.05
+secondary_panel = "closed-world"
+secondary_weight = 0.25
+cap_s = 14400
+score_cap_s = 600
+mem_gb = 128
+origin_label = "Published"
+distribution = "public"
+release_history = "public_upstream_adapted"
+citation = "Altenhoff A et al. (2024) New developments for the Quest for Orthologs benchmark service. NAR Genomics and Bioinformatics 6:lqae167. doi:10.1093/nargab/lqae167; QfO reference release v2022.1, doi:10.5281/zenodo.10517603."
+license = "CC BY 4.0 (Zenodo record 10517603)"
+source_urls = ["https://zenodo.org/records/10517603/files/ReconciledTrees_SwissTrees.drw", "https://zenodo.org/records/10517603/files/ReconciledTrees_TreeFam-A.drw", "https://zenodo.org/records/10517603/files/ServerIndexed.db", "https://zenodo.org/records/10517603/files/Summaries.drw.gz", "https://zenodo.org/records/10517603/files/lineage_tree.phyloxml", "https://zenodo.org/records/10517603/files/vgnc-orthologs.txt.gz"]
+source_bytes = [303743, 1989395, 823450156, 3914206, 18579, 157583]
+source_sha256 = ["fd886b6c1c6722f0211f5990b47cf9fc485de67c735a58c48e6651719532035f", "18d81c6e3b170de6ddaa9ef6077ed3f7a842822e30892a826ba88bd1380da253", "51fe735896c7be2109f19ed72bdec6b547c18a1425d724785da70513bb250710", "e11d0f800e2e865c7f8ab030ff429094a3d285ed91129132ee9147beae87d3aa", "8c24ccb70f9dc5b88dceb7fc3105f904a91f294b05a7183397b3d7f6497743ce", "04edf85083350adf7cbe53d274fc8371270c3f013cd36186f7ef33ae19c5085a"]
+notes = "256 curated one-copy mammalian symbol groups across human, chimpanzee and cow (768 proteins). All QfO subsets are prepared jointly with disjoint native IDs."
+
+[datasets.ygob-retention]
+label = "YGOB duplicate retention"
+tier = "medium"
+parent_group = "ygob"
+ranking_weight = 0.15
+secondary_panel = "closed-world"
+secondary_weight = 0.125
+cap_s = 14400
+score_cap_s = 600
+mem_gb = 128
+origin_label = "Published"
+distribution = "public"
+release_history = "public_upstream_adapted"
+citation = "Byrne KP, Wolfe KH (2005) The Yeast Gene Order Browser: combining curated homology and syntenic context reveals gene fate in polyploid species. Genome Research 15:1456-1461. doi:10.1101/gr.3672305; YGOB v7, August 2012."
+license = "YGOB public data release (http://ygob.ucd.ie/)"
+source_urls = ["http://ygob.ucd.ie/ygob/data/v7-Aug2012/AA.fsa", "http://ygob.ucd.ie/ygob/data/v7-Aug2012/Pillars.tab", "http://ygob.ucd.ie/ygob/data/v7-Aug2012/README"]
+source_bytes = [68932999, 2778211, 4958]
+source_sha256 = ["f4b8389493b567a688650d6b6c41003a9346649e150efabdf7c8b6f15ac8f356", "162c1919b762f34006d0be8ea00b090531ea6c67be43d63b6bf683c4bc48212b", "162fb37cf0f7a50b44fae47f0d2c2f9b126b728660b65d9bee8d3175af8317f6"]
+notes = "400 ancestral pillars across six budding yeasts (2,599 proteins): 240 with retained post-WGD ohnologs and 160 with differential presence. Disjoint from ygob-conserved and dev/mini."
+
+[datasets.qfo-swisstree-vertebrates]
+label = "SwissTree vertebrates"
+tier = "medium"
+parent_group = "qfo-swisstree-vertebrates"
+ranking_weight = 0.15
+secondary_panel = "closed-world"
+secondary_weight = 0.25
+cap_s = 14400
+score_cap_s = 600
+mem_gb = 128
+origin_label = "Published"
+distribution = "public"
+release_history = "public_upstream_adapted"
+citation = "Altenhoff A et al. (2024) New developments for the Quest for Orthologs benchmark service. NAR Genomics and Bioinformatics 6:lqae167. doi:10.1093/nargab/lqae167; QfO reference release v2022.1, doi:10.5281/zenodo.10517603."
+license = "CC BY 4.0 (Zenodo record 10517603)"
+source_urls = ["https://zenodo.org/records/10517603/files/ReconciledTrees_SwissTrees.drw", "https://zenodo.org/records/10517603/files/ReconciledTrees_TreeFam-A.drw", "https://zenodo.org/records/10517603/files/ServerIndexed.db", "https://zenodo.org/records/10517603/files/Summaries.drw.gz", "https://zenodo.org/records/10517603/files/lineage_tree.phyloxml", "https://zenodo.org/records/10517603/files/vgnc-orthologs.txt.gz"]
+source_bytes = [303743, 1989395, 823450156, 3914206, 18579, 157583]
+source_sha256 = ["fd886b6c1c6722f0211f5990b47cf9fc485de67c735a58c48e6651719532035f", "18d81c6e3b170de6ddaa9ef6077ed3f7a842822e30892a826ba88bd1380da253", "51fe735896c7be2109f19ed72bdec6b547c18a1425d724785da70513bb250710", "e11d0f800e2e865c7f8ab030ff429094a3d285ed91129132ee9147beae87d3aa", "8c24ccb70f9dc5b88dceb7fc3105f904a91f294b05a7183397b3d7f6497743ce", "04edf85083350adf7cbe53d274fc8371270c3f013cd36186f7ef33ae19c5085a"]
+notes = "35 root-spanning vertebrate groups across 12 species (218 proteins), including eight multicopy groups."
+
+[datasets.qfo-treefam-bilateria-v2]
+label = "TreeFam-A Bilateria v2"
+tier = "hard"
+parent_group = "qfo-treefam-bilateria-v2"
+ranking_weight = 0.3
+secondary_panel = "closed-world"
+secondary_weight = 0.25
+cap_s = 14400
+score_cap_s = 600
+mem_gb = 128
+origin_label = "Published"
+distribution = "public"
+release_history = "public_upstream_adapted"
+citation = "Altenhoff A et al. (2024) New developments for the Quest for Orthologs benchmark service. NAR Genomics and Bioinformatics 6:lqae167. doi:10.1093/nargab/lqae167; QfO reference release v2022.1, doi:10.5281/zenodo.10517603."
+license = "CC BY 4.0 (Zenodo record 10517603)"
+source_urls = ["https://zenodo.org/records/10517603/files/ReconciledTrees_SwissTrees.drw", "https://zenodo.org/records/10517603/files/ReconciledTrees_TreeFam-A.drw", "https://zenodo.org/records/10517603/files/ServerIndexed.db", "https://zenodo.org/records/10517603/files/Summaries.drw.gz", "https://zenodo.org/records/10517603/files/lineage_tree.phyloxml", "https://zenodo.org/records/10517603/files/vgnc-orthologs.txt.gz"]
+source_bytes = [303743, 1989395, 823450156, 3914206, 18579, 157583]
+source_sha256 = ["fd886b6c1c6722f0211f5990b47cf9fc485de67c735a58c48e6651719532035f", "18d81c6e3b170de6ddaa9ef6077ed3f7a842822e30892a826ba88bd1380da253", "51fe735896c7be2109f19ed72bdec6b547c18a1425d724785da70513bb250710", "e11d0f800e2e865c7f8ab030ff429094a3d285ed91129132ee9147beae87d3aa", "8c24ccb70f9dc5b88dceb7fc3105f904a91f294b05a7183397b3d7f6497743ce", "04edf85083350adf7cbe53d274fc8371270c3f013cd36186f7ef33ae19c5085a"]
+notes = "127 root-spanning bilaterian groups across 8 species (1,207 proteins), including 116 multicopy groups."
+
+[datasets.orthobench-bilateria]
+label = "Revised OrthoBench Bilateria"
+tier = "hard"
+parent_group = "orthobench-bilateria"
+ranking_weight = 0.3
+cap_s = 14400
+score_cap_s = 600
+mem_gb = 128
+origin_label = "Published"
+distribution = "public"
+release_history = "public_upstream_adapted"
+citation = "Emms DM, Kelly S (2020) Benchmarking Orthogroup Inference Accuracy: Revisiting Orthobench. Genome Biology and Evolution 12:2258-2266. doi:10.1093/gbe/evaa211; dataset doi:10.5281/zenodo.4015193."
+license = "LGPL-3.0 (Open_Orthobench commit 872d6f30592ab5ff837224db16a514b3f2bb916a)"
+source_urls = ["https://github.com/davidemms/Open_Orthobench/archive/872d6f30592ab5ff837224db16a514b3f2bb916a.tar.gz"]
+source_bytes = [356944956]
+source_sha256 = ["74b7e8f448faf890af16490dc9adfbc2fef5c02bef0c2088fee338b89ea9c8e1"]
+notes = "All 12 animal proteomes (251,378 proteins) with 70 curated bilaterian reference groups and per-family uncertainty masks."
+
+[tools]
+
+[tools.orthofinder]
+package = "orthofinder"
+env = "orthologs-orthofinder"
+gpu = false
+method_family = "orthofinder"
+b_voter = true
+runtime_reference = false
+notes = "OrthoFinder 3.2 default gene and species tree inference; root N0 hierarchical orthogroups."
+
+[tools.proteinortho]
+package = "proteinortho"
+env = "orthologs-proteinortho"
+gpu = false
+method_family = "proteinortho"
+b_voter = true
+runtime_reference = "cpu"
+notes = "Proteinortho 6.3.7 with DIAMOND search and native filesystem cache above nine species."
+
+[tools.broccoli]
+package = "broccoli"
+env = "orthologs-broccoli"
+gpu = false
+method_family = "broccoli"
+b_voter = true
+runtime_reference = false
+notes = "Broccoli 2.0.1 native orthologous groups; declared ambiguous chimeric fusions assigned singleton status."
+
+[tools.sonicparanoid]
+package = "sonicparanoid"
+env = "orthologs-sonicparanoid"
+gpu = false
+method_family = "sonicparanoid"
+b_voter = false
+runtime_reference = false
+notes = "SonicParanoid 2.0.9 graph-only mode without Pfam domain architecture search."
+
+[tools.orthohmm]
+package = "orthohmm"
+env = "orthologs-orthohmm"
+gpu = false
+method_family = "orthohmm"
+b_voter = true
+runtime_reference = false
+notes = "OrthoHMM 0.2.0 built-in CPU search with three CPU C extensions prebuilt by tools/orthohmm/build.sh on the target CPU before inference. Inference verifies their source, CPU target and shared-library checksums."
+
+[tools.deepclust-direct]
+package = "diamond"
+gpu = false
+method_family = "deepclust"
+b_voter = false
+runtime_reference = false
+notes = "Pooled DIAMOND deepclust native preset with 80% mutual coverage across all species."
+
+[tools.linclust-direct]
+package = "mmseqs2"
+gpu = false
+method_family = "mmseqs2"
+b_voter = false
+runtime_reference = false
+notes = "Pooled MMseqs2 easy-linclust at 35% sequence identity and 80% bidirectional coverage across all species."
+
+[tools.mmseqs]
+package = "mmseqs2"
+gpu = false
+method_family = "mmseqs2"
+b_voter = false
+runtime_reference = false
+notes = "Within-species MMseqs2 easy-cluster (90% identity, 80% coverage) followed by Proteinortho on representatives."
+
+[tools.linclust]
+package = "mmseqs2"
+gpu = false
+method_family = "mmseqs2"
+b_voter = false
+runtime_reference = false
+notes = "Within-species MMseqs2 easy-linclust (90% identity, 80% coverage) followed by Proteinortho on representatives."
+
+[tools.deepclust]
+package = "diamond"
+gpu = false
+method_family = "deepclust"
+b_voter = false
+runtime_reference = false
+notes = "Within-species DIAMOND cluster (90% approx-id, 80% mutual coverage) followed by Proteinortho on representatives."
+
+[tools.cd-hit]
+package = "cd-hit"
+gpu = false
+method_family = "cd-hit"
+b_voter = false
+runtime_reference = false
+notes = "Within-species CD-HIT (90% identity, 80% alignment coverage) followed by Proteinortho on representatives."
+
+[tools.usearch]
+package = "usearch"
+gpu = false
+method_family = "usearch"
+b_voter = false
+runtime_reference = false
+notes = "Within-species USEARCH cluster_fast (90% identity, 80% query/target coverage) followed by Proteinortho on representatives."

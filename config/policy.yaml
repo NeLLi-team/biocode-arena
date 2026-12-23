@@ -1,0 +1,242 @@
+# BioCode Arena dataset tiers and resource-class policy.
+version: "32"
+
+core_tiers: [easy, medium, hard]
+
+evaluation_settings:
+  - {bench: homology, dataset: mmseqs-1m-v2-1k, gpu: null, host: lawrencium, mem_gb: 64, sota_mem_gb: 192, sota_timeout_s: 86400, threads: 8, timeout_s: 7200}
+  - {bench: homology, dataset: mmseqs-1m-v2-1k, gpu: a100, host: lawrencium, mem_gb: 64, sota_mem_gb: 192, sota_timeout_s: 86400, threads: 8, timeout_s: 7200}
+  - {bench: homology, dataset: mmseqs-full-v2-1k, gpu: null, host: lawrencium, mem_gb: 128, sota_mem_gb: 384, sota_timeout_s: 252000, threads: 8, timeout_s: 86400}
+  - {bench: homology, dataset: mmseqs-full-v2-1k, gpu: a100, host: lawrencium, mem_gb: 128, sota_mem_gb: 384, sota_timeout_s: 252000, threads: 8, timeout_s: 86400}
+  - {bench: homology, dataset: mmseqs-sub-v2-1k, gpu: null, host: lawrencium, mem_gb: 64, sota_mem_gb: 256, sota_timeout_s: 252000, threads: 8, timeout_s: 7200}
+  - {bench: homology, dataset: mmseqs-sub-v2-1k, gpu: a100, host: lawrencium, mem_gb: 64, sota_mem_gb: 256, sota_timeout_s: 252000, threads: 8, timeout_s: 7200}
+  - {bench: homology, dataset: pfam38-twilight-multidom, gpu: null, host: lawrencium, mem_gb: 64, sota_mem_gb: 192, sota_timeout_s: 86400, threads: 8, timeout_s: 7200}
+  - {bench: homology, dataset: pfam38-twilight-multidom, gpu: a100, host: lawrencium, mem_gb: 64, sota_mem_gb: 192, sota_timeout_s: 86400, threads: 8, timeout_s: 7200}
+  - {bench: homology, dataset: scope40-v2-heldout, gpu: null, host: lawrencium, mem_gb: 32, sota_mem_gb: 128, sota_timeout_s: 86400, threads: 8, timeout_s: 7200}
+  - {bench: homology, dataset: scope40-v2-heldout, gpu: a100, host: lawrencium, mem_gb: 32, sota_mem_gb: 128, sota_timeout_s: 86400, threads: 8, timeout_s: 7200}
+  - {bench: homology, dataset: alisim-remote-evol, host: lawrencium, threads: 8, mem_gb: 32, timeout_s: 7200, sota_mem_gb: 128, sota_timeout_s: 86400, gpu: null}
+  - {bench: homology, dataset: alisim-remote-evol, host: lawrencium, threads: 8, mem_gb: 32, gpu: a100, timeout_s: 7200, sota_mem_gb: 128, sota_timeout_s: 86400}
+  - {bench: assembly, dataset: easy-short, host: lawrencium, threads: 16, mem_gb: 64, timeout_s: 7200, sota_mem_gb: 128, sota_timeout_s: 28800}
+  - {bench: assembly, dataset: easy-short, host: lawrencium, threads: 16, mem_gb: 64, gpu: a100, timeout_s: 7200, sota_mem_gb: 128, sota_timeout_s: 28800}
+  - {bench: assembly, dataset: easy-long, host: lawrencium, threads: 16, mem_gb: 64, timeout_s: 14400, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: assembly, dataset: easy-long, host: lawrencium, threads: 16, mem_gb: 64, gpu: a100, timeout_s: 14400, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: assembly, dataset: medium-ont, host: lawrencium, threads: 16, mem_gb: 64, timeout_s: 14400, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: assembly, dataset: medium-ont, host: lawrencium, threads: 16, mem_gb: 64, gpu: a100, timeout_s: 14400, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: assembly, dataset: medium-hifi, host: lawrencium, threads: 16, mem_gb: 64, timeout_s: 14400, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: assembly, dataset: medium-hifi, host: lawrencium, threads: 16, mem_gb: 64, gpu: a100, timeout_s: 14400, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: assembly, dataset: medium-short, host: lawrencium, threads: 16, mem_gb: 64, timeout_s: 28800, sota_mem_gb: 192, sota_timeout_s: 86400, dori_sota_mem_gb: 256, dori_sota_timeout_s: 252000}
+  - {bench: assembly, dataset: medium-short, host: lawrencium, threads: 16, mem_gb: 64, gpu: a100, timeout_s: 28800, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: assembly, dataset: synthetic-500-short, host: lawrencium, threads: 16, mem_gb: 384, timeout_s: 86400, sota_mem_gb: 480, sota_timeout_s: 252000}
+  - {bench: assembly, dataset: synthetic-500-short, host: lawrencium, threads: 16, mem_gb: 384, gpu: a100, timeout_s: 86400, sota_mem_gb: 480, sota_timeout_s: 252000}
+  - {bench: assembly, dataset: synthetic-1000-short, host: lawrencium, threads: 16, mem_gb: 480, timeout_s: 86400, sota_mem_gb: 480, sota_timeout_s: 252000}
+  - {bench: assembly, dataset: synthetic-1000-short, host: lawrencium, threads: 16, mem_gb: 480, gpu: a100, timeout_s: 86400, sota_mem_gb: 480, sota_timeout_s: 252000}
+  - {bench: assembly, dataset: synthetic-500-hifi, host: lawrencium, threads: 16, mem_gb: 256, timeout_s: 43200, sota_mem_gb: 480, sota_timeout_s: 172800}
+  - {bench: assembly, dataset: synthetic-500-hifi, host: lawrencium, threads: 16, mem_gb: 256, gpu: a100, timeout_s: 43200, sota_mem_gb: 480, sota_timeout_s: 172800}
+  - {bench: assembly, dataset: synthetic-1000-hifi, host: lawrencium, threads: 16, mem_gb: 256, timeout_s: 86400, sota_mem_gb: 480, sota_timeout_s: 252000, dori_sota_mem_gb: 1024, dori_sota_timeout_s: 252000}
+  - {bench: assembly, dataset: synthetic-1000-hifi, host: lawrencium, threads: 16, mem_gb: 256, gpu: a100, timeout_s: 86400, sota_mem_gb: 480, sota_timeout_s: 252000}
+  - {bench: binning, dataset: il-easy-one, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: binning, dataset: il-easy-one, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: binning, dataset: il-easy-four, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: binning, dataset: il-easy-four, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: binning, dataset: hifi-easy-one, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: binning, dataset: hifi-easy-one, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: binning, dataset: hifi-easy-four, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: binning, dataset: hifi-easy-four, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: binning, dataset: il-medium-one, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 10800, sota_mem_gb: 128, sota_timeout_s: 43200}
+  - {bench: binning, dataset: il-medium-one, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 10800, sota_mem_gb: 128, sota_timeout_s: 43200}
+  - {bench: binning, dataset: il-medium-four, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 10800, sota_mem_gb: 128, sota_timeout_s: 43200}
+  - {bench: binning, dataset: il-medium-four, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 10800, sota_mem_gb: 128, sota_timeout_s: 43200}
+  - {bench: binning, dataset: hifi-medium-one, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 10800, sota_mem_gb: 128, sota_timeout_s: 43200}
+  - {bench: binning, dataset: hifi-medium-one, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 10800, sota_mem_gb: 128, sota_timeout_s: 43200}
+  - {bench: binning, dataset: hifi-medium-four, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 10800, sota_mem_gb: 128, sota_timeout_s: 43200}
+  - {bench: binning, dataset: hifi-medium-four, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 10800, sota_mem_gb: 128, sota_timeout_s: 43200}
+  - {bench: binning, dataset: il-hard-one, host: lawrencium, threads: 8, mem_gb: 96, timeout_s: 21600, sota_mem_gb: 256, sota_timeout_s: 172800}
+  - {bench: binning, dataset: il-hard-one, host: lawrencium, threads: 8, mem_gb: 96, gpu: a100, timeout_s: 21600, sota_mem_gb: 256, sota_timeout_s: 172800}
+  - {bench: binning, dataset: il-hard-four, host: lawrencium, threads: 8, mem_gb: 96, timeout_s: 21600, sota_mem_gb: 256, sota_timeout_s: 172800}
+  - {bench: binning, dataset: il-hard-four, host: lawrencium, threads: 8, mem_gb: 96, gpu: a100, timeout_s: 21600, sota_mem_gb: 256, sota_timeout_s: 172800}
+  - {bench: binning, dataset: hifi-hard-one, host: lawrencium, threads: 8, mem_gb: 96, timeout_s: 21600, sota_mem_gb: 256, sota_timeout_s: 172800}
+  - {bench: binning, dataset: hifi-hard-one, host: lawrencium, threads: 8, mem_gb: 96, gpu: a100, timeout_s: 21600, sota_mem_gb: 256, sota_timeout_s: 172800}
+  - {bench: binning, dataset: hifi-hard-four, host: lawrencium, threads: 8, mem_gb: 96, timeout_s: 21600, sota_mem_gb: 256, sota_timeout_s: 172800}
+  - {bench: binning, dataset: hifi-hard-four, host: lawrencium, threads: 8, mem_gb: 96, gpu: a100, timeout_s: 21600, sota_mem_gb: 256, sota_timeout_s: 172800}
+  - {bench: genecalling, dataset: isolates-legacy, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 1800, sota_mem_gb: 128, sota_timeout_s: 14400}
+  - {bench: genecalling, dataset: isolates-legacy, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 1800, sota_mem_gb: 128, sota_timeout_s: 14400}
+  - {bench: genecalling, dataset: isolates-verified, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 1800, sota_mem_gb: 128, sota_timeout_s: 14400}
+  - {bench: genecalling, dataset: isolates-verified, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 1800, sota_mem_gb: 128, sota_timeout_s: 14400}
+  - {bench: genecalling, dataset: code25, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 1800, sota_mem_gb: 128, sota_timeout_s: 14400}
+  - {bench: genecalling, dataset: code25, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 1800, sota_mem_gb: 128, sota_timeout_s: 14400}
+  - {bench: genecalling, dataset: contigs, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 28800}
+  - {bench: genecalling, dataset: contigs, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 28800}
+  - {bench: genecalling, dataset: soil-metag-long, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 28800}
+  - {bench: genecalling, dataset: soil-metag-long, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 28800}
+  - {bench: genecalling, dataset: soil-metag-diverse, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 28800}
+  - {bench: genecalling, dataset: soil-metag-diverse, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 28800}
+  - {bench: genecalling, dataset: short-fragments, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 86400}
+  - {bench: genecalling, dataset: short-fragments, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 86400}
+  - {bench: genecalling, dataset: code4, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 28800}
+  - {bench: genecalling, dataset: code4, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 28800}
+  - {bench: genecalling, dataset: phage, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 28800}
+  - {bench: genecalling, dataset: phage, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 28800}
+  - {bench: genecalling, dataset: recoded-phages, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 28800}
+  - {bench: genecalling, dataset: recoded-phages, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 28800}
+  - {bench: msa, dataset: balibase-rv11-rv12, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: msa, dataset: balibase-rv11-rv12, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: msa, dataset: quantest2, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: msa, dataset: quantest2, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: msa, dataset: prefab4, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: msa, dataset: prefab4, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: msa, dataset: sabre, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: msa, dataset: sabre, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: msa, dataset: oxbench, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: msa, dataset: oxbench, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: msa, dataset: jgi-protein-indels-v1, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 900, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: msa, dataset: jgi-protein-indels-v1, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 900, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: msa, dataset: balibase-rv20-rv50, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: msa, dataset: balibase-rv20-rv50, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: orthologs, dataset: ygob-conserved, host: lawrencium, threads: 16, mem_gb: 128, timeout_s: 14400, sota_mem_gb: 384, sota_timeout_s: 172800}
+  - {bench: orthologs, dataset: ygob-conserved, host: lawrencium, threads: 16, mem_gb: 128, gpu: a100, timeout_s: 14400, sota_mem_gb: 384, sota_timeout_s: 172800}
+  - {bench: orthologs, dataset: ygob-retention, host: lawrencium, threads: 16, mem_gb: 128, timeout_s: 14400, sota_mem_gb: 384, sota_timeout_s: 172800}
+  - {bench: orthologs, dataset: ygob-retention, host: lawrencium, threads: 16, mem_gb: 128, gpu: a100, timeout_s: 14400, sota_mem_gb: 384, sota_timeout_s: 172800}
+  - {bench: orthologs, dataset: qfo-vgnc-mammals, host: lawrencium, threads: 16, mem_gb: 128, timeout_s: 14400, sota_mem_gb: 384, sota_timeout_s: 172800}
+  - {bench: orthologs, dataset: qfo-vgnc-mammals, host: lawrencium, threads: 16, mem_gb: 128, gpu: a100, timeout_s: 14400, sota_mem_gb: 384, sota_timeout_s: 172800}
+  - {bench: orthologs, dataset: qfo-swisstree-vertebrates, host: lawrencium, threads: 16, mem_gb: 128, timeout_s: 14400, sota_mem_gb: 384, sota_timeout_s: 172800}
+  - {bench: orthologs, dataset: qfo-swisstree-vertebrates, host: lawrencium, threads: 16, mem_gb: 128, gpu: a100, timeout_s: 14400, sota_mem_gb: 384, sota_timeout_s: 172800}
+  - {bench: orthologs, dataset: qfo-treefam-bilateria-v2, host: lawrencium, threads: 16, mem_gb: 128, timeout_s: 14400, sota_mem_gb: 384, sota_timeout_s: 172800}
+  - {bench: orthologs, dataset: qfo-treefam-bilateria-v2, host: lawrencium, threads: 16, mem_gb: 128, gpu: a100, timeout_s: 14400, sota_mem_gb: 384, sota_timeout_s: 172800}
+  - {bench: orthologs, dataset: orthobench-bilateria, host: lawrencium, threads: 16, mem_gb: 128, timeout_s: 14400, sota_mem_gb: 384, sota_timeout_s: 172800}
+  - {bench: orthologs, dataset: orthobench-bilateria, host: lawrencium, threads: 16, mem_gb: 128, gpu: a100, timeout_s: 14400, sota_mem_gb: 384, sota_timeout_s: 172800}
+  - {bench: phylo, dataset: sate-1000M1, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: phylo, dataset: sate-1000M1, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: phylo, dataset: ft2-aa1250, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: phylo, dataset: ft2-aa1250, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: phylo, dataset: jgi-medium-protein, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: phylo, dataset: jgi-medium-protein, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: phylo, dataset: jgi-medium-composition, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: phylo, dataset: jgi-medium-composition, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: phylo, dataset: jgi-medium-missing, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: phylo, dataset: jgi-medium-missing, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: phylo, dataset: jgi-hard-protein, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 14400, sota_mem_gb: 256, sota_timeout_s: 252000}
+  - {bench: phylo, dataset: jgi-hard-protein, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 14400, sota_mem_gb: 256, sota_timeout_s: 252000}
+  - {bench: phylo, dataset: jgi-hard-radiation, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 14400, sota_mem_gb: 256, sota_timeout_s: 252000}
+  - {bench: phylo, dataset: jgi-hard-radiation, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 14400, sota_mem_gb: 256, sota_timeout_s: 252000}
+  - {bench: phylo, dataset: jgi-hard-supermatrix, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 14400, sota_mem_gb: 256, sota_timeout_s: 252000}
+  - {bench: phylo, dataset: jgi-hard-supermatrix, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 14400, sota_mem_gb: 64, sota_timeout_s: 252000}
+  - {bench: phylo, dataset: published-hard-empirical-phylogenies, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 256, sota_timeout_s: 172800}
+  - {bench: phylo, dataset: published-hard-empirical-phylogenies, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 64, sota_timeout_s: 172800}
+  - {bench: phylo, dataset: rnasim-10k, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 43200, sota_mem_gb: 256, sota_timeout_s: 252000}
+  - {bench: phylo, dataset: rnasim-10k, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 43200, sota_mem_gb: 256, sota_timeout_s: 252000}
+  - {bench: phylo, dataset: sm500-aa, host: lawrencium, threads: 8, mem_gb: 32, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 172800}
+  - {bench: phylo, dataset: sm500-aa, host: lawrencium, threads: 8, mem_gb: 32, gpu: a100, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 172800}
+  - {bench: phylo, dataset: sm500-pmsf, host: lawrencium, threads: 8, mem_gb: 32, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 172800}
+  - {bench: phylo, dataset: sm500-pmsf, host: lawrencium, threads: 8, mem_gb: 32, gpu: a100, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 172800}
+  - {bench: readmapping, dataset: chm13-segdup-pe150, host: lawrencium, threads: 8, mem_gb: 96, timeout_s: 3600, sota_mem_gb: 192, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: chm13-segdup-pe150, host: lawrencium, threads: 8, mem_gb: 96, gpu: a100, timeout_s: 3600, sota_mem_gb: 192, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: chm13-segdup-hifi, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: chm13-segdup-hifi, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: chm13-segdup-ont, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: chm13-segdup-ont, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: ecoli-pe150, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 900, sota_mem_gb: 128, sota_timeout_s: 14400}
+  - {bench: readmapping, dataset: ecoli-pe150, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 900, sota_mem_gb: 128, sota_timeout_s: 14400}
+  - {bench: readmapping, dataset: dmel-pe150, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: dmel-pe150, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: dmel-ont, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: dmel-ont, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: dmel-hifi, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: dmel-hifi, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: chr20-pe150, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: chr20-pe150, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: maize-pe100, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: maize-pe100, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: divergent-pe150, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: divergent-pe150, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: maize-divergent-pe150, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: readmapping, dataset: maize-divergent-pe150, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 3600, sota_mem_gb: 128, sota_timeout_s: 21600}
+  - {bench: variantcalling, dataset: chr20-illumina-hg001-easy, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-illumina-hg001-easy, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-illumina-hg002-medium, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-illumina-hg002-medium, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-illumina-hg005-hard, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-illumina-hg005-hard, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-hifi-hg001-medium, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-hifi-hg001-medium, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-hifi-hg002-hard, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-hifi-hg002-hard, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-hifi-hg005-easy, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-hifi-hg005-easy, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-ont-hg001-hard, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-ont-hg001-hard, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-ont-hg002-easy, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-ont-hg002-easy, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-ont-hg005-medium, host: lawrencium, threads: 8, mem_gb: 64, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: variantcalling, dataset: chr20-ont-hg005-medium, host: lawrencium, threads: 8, mem_gb: 64, gpu: a100, timeout_s: 7200, sota_mem_gb: 192, sota_timeout_s: 86400}
+  - {bench: phylo, dataset: sate-1000M1, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000, timeout_s: 7200}
+  - {bench: phylo, dataset: ft2-aa1250, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000, timeout_s: 7200}
+  - {bench: phylo, dataset: jgi-medium-protein, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000, timeout_s: 3600}
+  - {bench: phylo, dataset: jgi-medium-composition, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000, timeout_s: 3600}
+  - {bench: phylo, dataset: jgi-medium-missing, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000, timeout_s: 3600}
+  - {bench: phylo, dataset: jgi-hard-radiation, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000, timeout_s: 14400}
+  - {bench: phylo, dataset: jgi-hard-protein, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000, timeout_s: 14400}
+  - {bench: phylo, dataset: jgi-hard-supermatrix, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000, timeout_s: 14400}
+  - {bench: phylo, dataset: sate-1000M1, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000, timeout_s: 7200}
+  - {bench: phylo, dataset: ft2-aa1250, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000, timeout_s: 7200}
+  - {bench: phylo, dataset: jgi-medium-protein, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000, timeout_s: 3600}
+  - {bench: phylo, dataset: jgi-medium-composition, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000, timeout_s: 3600}
+  - {bench: phylo, dataset: jgi-medium-missing, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000, timeout_s: 3600}
+  - {bench: phylo, dataset: jgi-hard-radiation, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000, timeout_s: 14400}
+  - {bench: phylo, dataset: jgi-hard-protein, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000, timeout_s: 14400}
+  - {bench: phylo, dataset: jgi-hard-supermatrix, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000, timeout_s: 14400}
+  - {bench: assembly, dataset: easy-short, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000}
+  - {bench: assembly, dataset: easy-long, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000}
+  - {bench: binning, dataset: standard, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000}
+  - {bench: binning, dataset: qbsmall, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000}
+  - {bench: binning, dataset: gb50, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000}
+  - {bench: binning, dataset: spiked, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000}
+  - {bench: binning, dataset: gb100, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000}
+  - {bench: binning, dataset: gb17mix, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000}
+  - {bench: binning, dataset: qbbig, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000}
+  - {bench: binning, dataset: gb500, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000}
+  - {bench: msa, dataset: quantest2, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000}
+  - {bench: msa, dataset: balibase-rv11-rv12, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000}
+  - {bench: msa, dataset: balibase-rv20-rv50, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: a6000}
+  - {bench: readmapping, dataset: maize-moderate-pe150, host: lawrencium, threads: 8, mem_gb: 64}
+  - {bench: binning, dataset: gb100-cov1-s01-v2, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: binning, dataset: gb100-cov1-s02-v2, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: binning, dataset: gb100-cov1-s03-v2, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: binning, dataset: gb100-cov1-s04-v2, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: binning, dataset: spiked-cov1-s01-v2, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: binning, dataset: spiked-cov1-s02-v2, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: binning, dataset: spiked-cov1-s03-v2, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: binning, dataset: spiked-cov1-s04-v2, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: assembly, dataset: easy-short, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: assembly, dataset: easy-long, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: binning, dataset: standard, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: binning, dataset: qbsmall, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: binning, dataset: gb50, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: binning, dataset: spiked, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: binning, dataset: gb100, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: binning, dataset: gb17mix, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: binning, dataset: qbbig, host: nelli-gpu, threads: 8, mem_gb: 96, gpu: rtxpro6000}
+  - {bench: binning, dataset: gb500, host: nelli-gpu, threads: 8, mem_gb: 96, gpu: rtxpro6000}
+  - {bench: msa, dataset: balibase-rv11-rv12, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: msa, dataset: balibase-rv20-rv50, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: genecalling, dataset: isolates-legacy, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: genecalling, dataset: isolates-verified, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: genecalling, dataset: contigs, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: genecalling, dataset: code4, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: genecalling, dataset: phage, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: genecalling, dataset: code25, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: genecalling, dataset: short-fragments, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: genecalling, dataset: recoded-phages, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: variantcalling, dataset: chr20-easy, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: variantcalling, dataset: chr20-medium, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: variantcalling, dataset: chr20-hard, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: variantcalling, dataset: chr20-hifi, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: variantcalling, dataset: chr20-ont, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: variantcalling, dataset: chr20-difficult, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: variantcalling, dataset: chr20-difficult-10x, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: readmapping, dataset: ecoli-pe150, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: readmapping, dataset: dmel-pe150, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: readmapping, dataset: chr20-pe150, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: readmapping, dataset: dmel-ont, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: readmapping, dataset: dmel-hifi, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: readmapping, dataset: maize-pe100, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}
+  - {bench: readmapping, dataset: divergent-pe150, host: nelli-gpu, threads: 8, mem_gb: 64, gpu: rtxpro6000}

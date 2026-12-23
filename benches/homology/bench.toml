@@ -1,0 +1,317 @@
+# homology bench: protein homology search (queries.faa vs db.faa) scored
+# as multi-domain AUC1 (see score.py; hits.tsv columns are query, target,
+# evalue, bitscore). Authored by hand once: workflow/01_prepare_v2.py reads
+# the pins below and never writes this file. The single executable truth for
+# each tool is tools/<name>/run.sh.
+
+[bench]
+name = "homology"
+env = "homology"
+contract = "run.sh <queries.faa> <db.faa> <out.tsv> <threads>"
+tool_dir = "search"
+run_inputs = ["queries.faa", "db.faa"]
+out_name = "hits.tsv"
+dev_set = "mini-v2"
+primary_metric = "auc1_family"
+scoring_version = "2.1.0"
+data_release = "homology-public-20261204-v2"
+data_catalog_sha256 = "833c1286dbdbb4d9ba7eb4032be24fbacffb4a07c65ffbaea468150e18c8eaae"
+data_evaluator_sha256 = "bca8c0bb2bf4270aab3961a00281b763d4489e3c6e2072f8afb38fc7bc8337ba"
+banned = ["diamond", "mmseqs", "blastp", "psiblast", "makeblastdb", "lastal", "lastdb", "phmmer", "jackhmmer", "hmmsearch", "foldseek", "pyhmmer", "parasail"]
+
+# Board columns, one per metric (never merged away); render_board asserts
+# exactly one primary = true and that its key equals primary_metric.
+[[bench.report_metrics]]
+key = "auc1_decoy_free_family"
+label = "Decoy-free family AUC1"
+direction = "higher"
+fmt = ".4f"
+
+[[bench.report_metrics]]
+key = "pfam_neutral_capped_recall"
+label = "Pfam neutral capped recall"
+direction = "higher"
+fmt = ".4f"
+
+[[bench.report_metrics]]
+key = "auc1_cross_clan"
+label = "Cross-clan family AUC1"
+direction = "higher"
+fmt = ".4f"
+
+[[bench.report_metrics]]
+key = "oracle_ceiling_family"
+label = "Capped family ceiling"
+direction = "nominal"
+fmt = ".4f"
+
+[[bench.report_metrics]]
+key = "auc1_family"
+label = "Family AUC1"
+direction = "higher"
+fmt = ".4f"
+primary = true
+
+[[bench.report_metrics]]
+key = "auc1_superfamily"
+label = "Superfamily AUC1"
+direction = "higher"
+fmt = ".4f"
+primary = false
+
+[[bench.report_metrics]]
+key = "auc1_fold"
+label = "Fold AUC1"
+direction = "higher"
+fmt = ".4f"
+primary = false
+
+[[bench.report_metrics]]
+key = "auc1_homolog"
+label = "Homolog AUC1"
+direction = "higher"
+fmt = ".4f"
+primary = false
+
+[[bench.report_metrics]]
+key = "cve_auc_epq1"
+label = "CVE area to 1 error per query"
+direction = "higher"
+fmt = ".4f"
+primary = false
+
+[[bench.report_metrics]]
+key = "fpepq_e1"
+label = "False positives per query at E=1"
+direction = "lower"
+fmt = ".2f"
+primary = false
+
+[[bench.report_metrics]]
+key = "queries_per_s"
+label = "Queries per second"
+direction = "higher"
+fmt = ".1f"
+primary = false
+
+# The dev set (data/processed/homology/dev/mini-v2) is verify-only. It is
+# built from a fold-disjoint 10% of the SCOPe source by the workflow and
+# deliberately has no [datasets] entry; scope40-v2-heldout holds the
+# complementary folds. source_urls/source_bytes/source_sha256 are parallel
+# arrays pinned as authored constants.
+
+[datasets.scope40-v2-heldout]
+origin_label = "Published"
+distribution = "public"
+release_history = "first_release_with_the_v2_data_release"
+tier = "easy"
+parent_group = "scope40"
+ranking_weight = 0.05
+cap_s = 7200
+mem_gb = 32
+source_urls = [
+    "https://scop.berkeley.edu/downloads/scopeseq-2.08/astral-scopedom-seqres-gd-sel-gs-bib-40-2.08.fa",
+]
+source_bytes = [4299207]
+source_sha256 = [
+    "e6d3213b38225f617966686809fa5531f0de6a7d00d01692477476a1493ab037",
+]
+citation = "Fox NK, Brenner SE, Chandonia JM (2014) SCOPe: Structural Classification of Proteins, extended. NAR 42:D304-D309. doi:10.1093/nar/gkt1240; benchmark design: Steinegger M, Soding J (2017) Nat Biotechnol 35:1026-1028. doi:10.1038/nbt.3988"
+license = "SCOPe/ASTRAL, freely available to all users (scop.berkeley.edu)"
+notes = "ASTRAL SCOPe 2.08 domains (40% identity filtered) searched all-vs-all after removing the folds of the development set; self-hits are excluded by the scorer. Truth labels family, superfamily and fold from every SCOPe classification string, keeps SCOPe .0 unclassified-family domains as superfamily-level homologs and merges the homologous fold groups b.66 to b.70 and c.2 to c.5, c.27, c.28, c.30 and c.31. Tools built before this release saw the full ASTRAL set during their development; the held-out folds are new only to the scorer. Each tool may report up to 4,000 hits per query, ordered by ascending E-value and then descending bit score; AUC1 is measured within that budget over the queries that have at least one possible true hit."
+
+[datasets.mmseqs-1m-v2-1k]
+origin_label = "Published"
+distribution = "public"
+release_history = "first_release_with_the_v2_data_release"
+tier = "medium"
+parent_group = "mmseqs-scale"
+ranking_weight = 0.15
+cap_s = 7200
+mem_gb = 64
+source_urls = [
+    "https://mmseqs.steineggerlab.workers.dev/query.fasta",
+    "https://mmseqs.steineggerlab.workers.dev/targetannotation.fasta.gz",
+    "https://mmseqs.steineggerlab.workers.dev/targetdb.fasta.gz",
+]
+source_bytes = [2954451, 1046033962, 4412450177]
+source_sha256 = [
+    "38eb79f6b916218b6cf383297e11f24731b0e6209d6b4fc8cabc5f8cf519b106",
+    "5b9aebf5d21382c740036b7ebc238d464a784e6b53a7234f31a261623df5d253",
+    "c062a8efafc48b9dd6cb89b2a3a2f3466c1d8eea7179fdf99c02d3f5431e9104",
+]
+citation = "Steinegger M, Soding J (2017) MMseqs2 enables sensitive protein sequence searching for the analysis of massive data sets. Nat Biotechnol 35:1026-1028. doi:10.1038/nbt.3988"
+license = "not stated; the source paper's data availability statement says freely available"
+notes = "The three MMseqs2 benchmark slices share the same 1,000 queries, drawn at seed 20261130 from the 6,370 SCOP-annotated queries, and differ only in the target database. Truth keeps every SCOPe domain of a multi-domain protein; a hit on the query's own accession is excluded. Target database: a uniform random 1,000,000-record subset of the 6,748,014-record MMseqs2 sensitivity benchmark database (3,374,007 annotated targets plus 3,374,007 reversed decoys), with the same annotated-to-decoy ratio. Each tool may report up to 4,000 hits per query, ordered by ascending E-value and then descending bit score; AUC1 is measured within that budget over the queries that have at least one possible true hit."
+
+[datasets.mmseqs-sub-v2-1k]
+origin_label = "Published"
+distribution = "public"
+release_history = "first_release_with_the_v2_data_release"
+tier = "medium"
+parent_group = "mmseqs-scale"
+ranking_weight = 0.15
+cap_s = 7200
+mem_gb = 64
+source_urls = [
+    "https://mmseqs.steineggerlab.workers.dev/query.fasta",
+    "https://mmseqs.steineggerlab.workers.dev/targetannotation.fasta.gz",
+    "https://mmseqs.steineggerlab.workers.dev/targetdb.fasta.gz",
+]
+source_bytes = [2954451, 1046033962, 4412450177]
+source_sha256 = [
+    "38eb79f6b916218b6cf383297e11f24731b0e6209d6b4fc8cabc5f8cf519b106",
+    "5b9aebf5d21382c740036b7ebc238d464a784e6b53a7234f31a261623df5d253",
+    "c062a8efafc48b9dd6cb89b2a3a2f3466c1d8eea7179fdf99c02d3f5431e9104",
+]
+citation = "Steinegger M, Soding J (2017) MMseqs2 enables sensitive protein sequence searching for the analysis of massive data sets. Nat Biotechnol 35:1026-1028. doi:10.1038/nbt.3988"
+license = "not stated; the source paper's data availability statement says freely available"
+notes = "The three MMseqs2 benchmark slices share the same 1,000 queries, drawn at seed 20261130 from the 6,370 SCOP-annotated queries, and differ only in the target database. Truth keeps every SCOPe domain of a multi-domain protein; a hit on the query's own accession is excluded. Target database: the 6,748,014-record middle tier of the MMseqs2 sensitivity benchmark (3,374,007 annotated targets plus 3,374,007 reversed decoys sampled from targetdb at seed 11). Each tool may report up to 4,000 hits per query, ordered by ascending E-value and then descending bit score; AUC1 is measured within that budget over the queries that have at least one possible true hit."
+
+[datasets.mmseqs-full-v2-1k]
+origin_label = "Published"
+distribution = "public"
+release_history = "first_release_with_the_v2_data_release"
+tier = "hard"
+parent_group = "mmseqs-scale"
+ranking_weight = 0.15
+cap_s = 86400
+mem_gb = 128
+source_urls = [
+    "https://mmseqs.steineggerlab.workers.dev/query.fasta",
+    "https://mmseqs.steineggerlab.workers.dev/targetannotation.fasta.gz",
+    "https://mmseqs.steineggerlab.workers.dev/targetdb.fasta.gz",
+]
+source_bytes = [2954451, 1046033962, 4412450177]
+source_sha256 = [
+    "38eb79f6b916218b6cf383297e11f24731b0e6209d6b4fc8cabc5f8cf519b106",
+    "5b9aebf5d21382c740036b7ebc238d464a784e6b53a7234f31a261623df5d253",
+    "c062a8efafc48b9dd6cb89b2a3a2f3466c1d8eea7179fdf99c02d3f5431e9104",
+]
+citation = "Steinegger M, Soding J (2017) MMseqs2 enables sensitive protein sequence searching for the analysis of massive data sets. Nat Biotechnol 35:1026-1028. doi:10.1038/nbt.3988"
+license = "not stated; the source paper's data availability statement says freely available"
+notes = "The three MMseqs2 benchmark slices share the same 1,000 queries, drawn at seed 20261130 from the 6,370 SCOP-annotated queries, and differ only in the target database. Truth keeps every SCOPe domain of a multi-domain protein; a hit on the query's own accession is excluded. Target database: all 30,430,281 targetdb sequences of the full MMseqs2 sensitivity benchmark (3,374,007 annotated targets plus 27,056,274 reversed UniProt decoys). Each tool may report up to 4,000 hits per query, ordered by ascending E-value and then descending bit score; AUC1 is measured within that budget over the queries that have at least one possible true hit."
+
+[datasets.pfam38-twilight-multidom]
+label = "jgi-hard-pfam38-twilight-multidom"
+origin_label = "JGI"
+distribution = "internal"
+release_history = "operator_only"
+tier = "hard"
+parent_group = "pfam38"
+ranking_weight = 0.45
+cap_s = 7200
+mem_gb = 64
+public_notes = "Held-out benchmark of multi-domain proteins. Each positive target domain shares at most 25% identity with the query domain, and the positive target domains selected for one query share at most 50% identity with each other. It adds compositional-bias decoys and trap sequences. Truth lists every Pfam clan of each protein. Scored with the same E-value ordered AUC1 as the other datasets."
+
+[datasets.alisim-remote-evol]
+label = "jgi-easy-alisim-remote-evol"
+origin_label = "JGI"
+distribution = "internal"
+release_history = "operator_only"
+tier = "easy"
+parent_group = "alisim"
+ranking_weight = 0.05
+cap_s = 7200
+mem_gb = 32
+public_notes = "BioCode Arena generated 600 protein queries and 135,200 targets with IQ-TREE 3 AliSim. The simulation includes 2,600 superfamilies, proteins with domains from different families and compositionally biased sequences. The benchmark uses the original calibration panel. Family AUC1 measures recovery before the first false positive."
+
+[tools.diamond-fast]
+package = "diamond"
+gpu = false
+method_family = "diamond"
+b_voter = false
+runtime_reference = false
+
+[tools.diamond-ultra]
+package = "diamond"
+gpu = false
+method_family = "diamond"
+b_voter = false
+runtime_reference = false
+
+[tools.mmseqs]
+package = "mmseqs2"
+gpu = false
+method_family = "mmseqs2"
+b_voter = true
+runtime_reference = false
+
+[tools.mmseqs-s75]
+package = "mmseqs2"
+gpu = false
+method_family = "mmseqs2"
+b_voter = false
+runtime_reference = false
+
+[tools.mmseqs-gpu]
+package = "mmseqs2"
+gpu = true
+method_family = "mmseqs2"
+b_voter = true
+runtime_reference = "gpu"
+
+# skip_datasets: dataset-specific exclusions honoured by nbb baseline. BLASTP,
+# phmmer and pyhmmer cannot finish the 6.75M and 30.4M target databases within
+# the dataset caps; they still run the 1M slice and Pfam.
+
+[tools.blastp]
+package = "blast"
+gpu = false
+method_family = "blastp"
+b_voter = true
+runtime_reference = false
+skip_datasets = ["mmseqs-sub-v2-1k", "mmseqs-full-v2-1k"]
+
+[tools.last]
+package = "last"
+gpu = false
+method_family = "last"
+b_voter = true
+runtime_reference = false
+
+[tools.last-sens]
+package = "last"
+gpu = false
+method_family = "last"
+b_voter = false
+runtime_reference = false
+
+[tools.mmseqs-iter3]
+package = "mmseqs2"
+gpu = false
+method_family = "mmseqs2"
+b_voter = false
+runtime_reference = false
+
+[tools.phmmer]
+package = "hmmer"
+env = "binning-cpu"
+gpu = false
+method_family = "hmmer"
+b_voter = true
+runtime_reference = false
+skip_datasets = ["mmseqs-sub-v2-1k", "mmseqs-full-v2-1k"]
+
+[tools.pyhmmer]
+package = "pyhmmer"
+env = "binning-cpu"
+gpu = false
+method_family = "hmmer"
+b_voter = false
+runtime_reference = false
+skip_datasets = ["mmseqs-sub-v2-1k", "mmseqs-full-v2-1k"]
+
+[tools.diamond-default]
+package = "diamond"
+gpu = false
+method_family = "diamond"
+b_voter = false
+runtime_reference = false
+
+[tools.diamond-sensitive]
+package = "diamond"
+gpu = false
+method_family = "diamond"
+b_voter = true
+runtime_reference = "cpu"

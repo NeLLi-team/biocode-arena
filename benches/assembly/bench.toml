@@ -1,0 +1,237 @@
+[bench]
+public_dev_sets = ["mini", "longmini-v1"]
+scoring_version = "5.0.0"
+name = "assembly"
+env = "assembly"
+contract = "run.sh <manifest.tsv> <out.fa> <threads>"
+tool_dir = "assemble"
+run_inputs = ["manifest.tsv"]
+out_name = "contigs.fa"
+dev_set = "mini"
+dev_set_v2 = "mini-disjoint-v2"
+dev_manifest_v2_sha256 = "bf2b5565f18884a8eeb464254ac00c1e6bb6329498f55396c247bb088ab3a0e6"
+dev_tags = ["illumina"]
+primary_metric = "asm_quality"
+data_release = "assembly-public-20261125-v1"
+data_catalog_sha256 = "11b9b41baee6aabc97aa7d58b39b0c724e6c57ff45b0eac0898783e95717f109"
+data_evaluator_sha256 = "4a0d1eb261c8b63ed385e5bc66c367938dd4339b98b9e5e0caf573ab15d5b8a6"
+banned = ["megahit", "spades", "metaspades.py", "flye", "metaflye", "hifiasm_meta", "metaMDBG", "myloasm", "canu", "penguin", "plass", "velvet", "abyss", "idba_ud", "quast", "metaquast"]
+report_metrics = [{key = "asm_quality", label = "Assembly quality (sparse chains)", direction = "higher", fmt = ".4f", primary = true}, {key = "chain_accuracy", label = "Chain accuracy estimate", direction = "higher", fmt = ".4f", primary = false}, {key = "chain_reference_fraction", label = "Reference covered by chains", direction = "higher", fmt = "pct", primary = false}, {key = "chain_contiguity", label = "Chain contiguity", direction = "higher", fmt = ".4f", primary = false}, {key = "chain_gross_breaks", label = "Gross chain breaks", direction = "lower", fmt = "int", primary = false}, {key = "chain_divergence", label = "Estimated chain divergence", direction = "lower", fmt = "pct", primary = false}, {key = "chain_duplication_ratio", label = "Chain duplication ratio (target 1)", direction = "nominal", fmt = ".2f", primary = false}, {key = "chain_placed_bp", label = "Placed query bases", direction = "higher", fmt = "int", primary = false}, {key = "chain_covered_bp", label = "Covered reference bases", direction = "higher", fmt = "int", primary = false}, {key = "n_contigs", label = "Contigs (at least 500 bp)", direction = "lower", fmt = "int", primary = false}, {key = "n50", label = "Raw N50 (bp)", direction = "higher", fmt = "int", primary = false}, {key = "total_length", label = "Assembled bases", direction = "higher", fmt = "int", primary = false}, {key = "mean_contig_length", label = "Mean contig length (bp)", direction = "higher", fmt = ".1f", primary = false}]
+
+[bench.tracks]
+short = ["illumina"]
+long = ["ont", "hifi"]
+hifi = ["hifi"]
+
+[datasets]
+
+[datasets.easy-short]
+origin_label = "Published"
+distribution = "public"
+release_history = "public_input_and_evaluator_parts"
+benchmark_citation = "LMAS benchmarked ERR2984773. https://doi.org/10.1093/gigascience/giac122"
+label = "D6300 short reads"
+tier = "medium"
+parent_group = "zymo-d6300"
+ranking_weight = 0.12
+cap_s = 7200
+mem_gb = 64
+tags = ["illumina"]
+run_accession = "ERR2984773"
+input_bases = 2653290762
+source_urls = ["https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR298/003/ERR2984773/ERR2984773_1.fastq.gz", "https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR298/003/ERR2984773/ERR2984773_2.fastq.gz", "https://s3.amazonaws.com/zymo-files/BioPool/ZymoBIOMICS.STD.refseq.v2.zip"]
+source_bytes = [927693096, 1028981403, 21464466]
+source_sha256 = ["918f6ca4abd20c40ea3f9dd78ef3846aeb38033fdde2d506aae3b101936aab1e", "b2dde973749c2b3a4b0bec0d70aec590e6559e660b5572e6f79bc643d86f7ce9", "a66d2085982647d8891d36059a7c996c85aee4eb79b8786071f3e3b87a787566"]
+source_md5 = ["f5794d7ab28de74d803e9dad609a150a", "78bf00772b0cd8168ce37c16df345f7d", ""]
+citation = "Nicholls SM, Quick JC, Tang S, Loman NJ (2019) Ultra-deep, long-read nanopore sequencing of mock microbial community standards. GigaScience 8:giz043. doi:10.1093/gigascience/giz043 (PRJEB29504)"
+license = "CC BY 4.0 (GigaScience / PRJEB29504)"
+notes = "ZymoBIOMICS D6300 even community, Illumina MiSeq 2x151 paired reads (2.7 Gbp). Scored against the 8 closed bacterial D6300 reference genomes; the two eukaryote drafts (S. cerevisiae 51 contigs, C. neoformans 7,154 contigs) are excluded from scoring."
+
+[datasets.easy-long]
+origin_label = "Published library"
+distribution = "public"
+release_history = "public_input_and_evaluator_parts"
+label = "D6322 long reads"
+tier = "medium"
+parent_group = "zymo-d6322"
+ranking_weight = 0.12
+cap_s = 14400
+mem_gb = 64
+tags = ["ont"]
+run_accession = "ERR14294024"
+input_bases = 16357953238
+source_urls = ["https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR142/024/ERR14294024/ERR14294024.fastq.gz", "https://s3.amazonaws.com/zymo-files/BioPool/D6322.refseq.zip"]
+source_bytes = [14810441890, 12251864]
+source_sha256 = ["cbd091e5a31e4187700996001946e023b6575ece0a7759b22ffa951b4b6d1568", "d5191835caf7dac23d65c53f09cb1522c947ceddcca8a1d9b47b4276f3cb7182"]
+source_md5 = ["2bfe90f0a1b6b37675095aef8cbd7cd7", ""]
+citation = "ENA PRJEB85558: ZymoBIOMICS HMW DNA Standard (D6322) sequenced on ONT R10.4.1 duplex (PromethION)"
+license = "ENA public read data (PRJEB85558)"
+notes = "ZymoBIOMICS D6322 HMW DNA standard, ONT R10.4.1 duplex reads (16.4 Gbp). Scored against the 7 closed bacterial D6322 reference genomes; the S. cerevisiae 51-contig draft is excluded from scoring."
+
+[datasets.medium-short]
+distribution = "internal"
+origin_label = "JGI"
+release_history = "public_input_and_evaluator_parts"
+label = "jgi-easy-23-genome-short-reads"
+tier = "easy"
+parent_group = "matched-23"
+ranking_weight = 0.03333333333333333
+cap_s = 28800
+mem_gb = 64
+tags = ["illumina"]
+input_bases = 1734401700
+citation = "BBTools RandomReadsMG 40.02; complete RefSeq assemblies reused from the pinned gene-calling cohorts isolates-legacy, isolates-verified and contigs."
+license = "NCBI public sequence data; BBTools is BSD-3-Clause."
+
+[datasets.medium-ont]
+distribution = "internal"
+origin_label = "JGI"
+release_history = "public_input_and_evaluator_parts"
+label = "jgi-easy-23-genome-long-reads-a"
+tier = "easy"
+parent_group = "matched-23"
+ranking_weight = 0.03333333333333333
+cap_s = 14400
+mem_gb = 64
+tags = ["ont"]
+input_bases = 1734801992
+citation = "BBTools RandomReadsMG 40.02; complete RefSeq assemblies reused from the pinned gene-calling cohorts isolates-legacy, isolates-verified and contigs."
+license = "NCBI public sequence data; BBTools is BSD-3-Clause."
+
+[datasets.medium-hifi]
+distribution = "internal"
+origin_label = "JGI"
+release_history = "public_input_and_evaluator_parts"
+label = "jgi-easy-23-genome-long-reads-b"
+tier = "easy"
+parent_group = "matched-23"
+ranking_weight = 0.03333333333333333
+cap_s = 14400
+mem_gb = 64
+tags = ["hifi"]
+input_bases = 1734813662
+citation = "BBTools RandomReadsMG 40.02; complete RefSeq assemblies reused from the pinned gene-calling cohorts isolates-legacy, isolates-verified and contigs."
+license = "NCBI public sequence data; BBTools is BSD-3-Clause."
+
+[datasets.synthetic-500-short]
+distribution = "internal"
+origin_label = "JGI"
+release_history = "outside_pinned_release_supplied_only"
+label = "jgi-medium-500-genome-short-reads"
+public_notes = "JGI internal 500-genome short-read assembly benchmark."
+tier = "medium"
+parent_group = "nested-synthetic"
+ranking_weight = 0.03
+cap_s = 86400
+score_cap_s = 28800
+mem_gb = 384
+tags = ["illumina"]
+input_bases = 40058753700
+
+[datasets.synthetic-500-hifi]
+distribution = "internal"
+origin_label = "JGI"
+release_history = "outside_pinned_release_supplied_only"
+label = "jgi-medium-500-genome-long-reads"
+public_notes = "JGI internal 500-genome long-read assembly benchmark."
+tier = "medium"
+parent_group = "nested-synthetic"
+ranking_weight = 0.03
+cap_s = 43200
+score_cap_s = 28800
+mem_gb = 256
+tags = ["hifi"]
+input_bases = 40072867484
+
+[datasets.synthetic-1000-short]
+distribution = "internal"
+origin_label = "JGI"
+release_history = "outside_pinned_release_supplied_only"
+label = "jgi-hard-1000-genome-short-reads"
+public_notes = "JGI internal 1,000-genome short-read assembly benchmark."
+tier = "hard"
+parent_group = "nested-synthetic"
+ranking_weight = 0.3
+cap_s = 86400
+score_cap_s = 28800
+mem_gb = 480
+tags = ["illumina"]
+input_bases = 80451248700
+
+[datasets.synthetic-1000-hifi]
+distribution = "internal"
+origin_label = "JGI"
+release_history = "outside_pinned_release_supplied_only"
+label = "jgi-hard-1000-genome-long-reads"
+public_notes = "JGI internal 1,000-genome long-read assembly benchmark."
+tier = "hard"
+parent_group = "nested-synthetic"
+ranking_weight = 0.3
+cap_s = 86400
+score_cap_s = 28800
+mem_gb = 256
+tags = ["hifi"]
+input_bases = 80486663105
+
+[datasets.jgi-linear-repeats-pe]
+distribution = "internal"
+preparation = "staged"
+label = "jgi-diagnostic-linear-repeats-pe"
+input_bases = 9157800
+origin_label = "JGI"
+release_history = "operator_only"
+tier = "diagnostic"
+cap_s = 3600
+mem_gb = 32
+tags = ["illumina"]
+public_notes = "Independent synthetic templates, shared repeats and paired reads."
+
+[tools]
+
+[tools.megahit]
+package = "megahit"
+tracks = ["short"]
+gpu = false
+method_family = "megahit"
+b_voter = true
+runtime_reference = "cpu"
+
+[tools.metaspades]
+package = "spades"
+tracks = ["short"]
+gpu = false
+method_family = "metaspades"
+b_voter = true
+runtime_reference = false
+
+[tools.metamdbg]
+package = "metamdbg"
+tracks = ["long"]
+gpu = false
+method_family = "metamdbg"
+b_voter = true
+runtime_reference = false
+
+[tools.myloasm]
+package = "myloasm"
+tracks = ["long"]
+gpu = false
+method_family = "myloasm"
+b_voter = true
+runtime_reference = false
+
+[tools.metaflye]
+package = "flye"
+tracks = ["long"]
+gpu = false
+method_family = "metaflye"
+b_voter = true
+runtime_reference = "cpu"
+
+[tools.hifiasm-meta]
+package = "hifiasm_meta"
+tracks = ["hifi"]
+gpu = false
+method_family = "hifiasm-meta"
+b_voter = true
+runtime_reference = false
