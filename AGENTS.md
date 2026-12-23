@@ -18,4 +18,4 @@
    Only the official run can confirm eligibility.
 5. Show the user the report, comparison, repository and exact commit.
    Get explicit permission before publishing source or submitting the
-   entry at [the submission form](https://biocode-arena.newlineages.com/submit).
+   entry at [the submission form](https://biocode-arena.com/submit).

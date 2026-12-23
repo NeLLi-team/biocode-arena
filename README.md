@@ -127,7 +127,7 @@ Submit only after the category benchmark and self-test pass. Check the
 criteria above before you request an official run. Push
 `biocode-arena.json` and your tool directory to your public GitHub
 repository, copy the full 40-character commit SHA (`git -C ~/fastalign rev-parse HEAD`), and
-submit it through [the official form](https://biocode-arena.newlineages.com/submit).
+submit it through [the official form](https://biocode-arena.com/submit).
 
 ## Benchmark categories
 
