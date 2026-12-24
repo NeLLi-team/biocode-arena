@@ -1209,6 +1209,54 @@ def lift_reads(
     return truth
 
 
+MERGE_BATCH_SIZE = 64
+
+
+def _merge_bams(
+    bams: Sequence[Path],
+    output: Path,
+    work: Path,
+    *,
+    batch_size: int = MERGE_BATCH_SIZE,
+) -> None:
+    """Merge BAMs in bounded batches so low open-file limits still succeed."""
+    current = list(bams)
+    round_idx = 0
+    owned: set[Path] = set()
+    try:
+        while len(current) > batch_size:
+            next_round: list[Path] = []
+            for batch_idx in range(0, len(current), batch_size):
+                chunk = current[batch_idx : batch_idx + batch_size]
+                if len(chunk) == 1:
+                    next_round.append(chunk[0])
+                    continue
+                slot = batch_idx // batch_size
+                batch_fofn = work / f"bams.r{round_idx}.{slot}.fofn"
+                batch_out = work / f"subreads.r{round_idx}.{slot}.bam"
+                batch_fofn.write_text(
+                    "".join(f"{bam}\n" for bam in chunk), encoding="utf-8"
+                )
+                run_program(
+                    "samtools", ["merge", "-f", "-b", str(batch_fofn), str(batch_out)]
+                )
+                owned.add(batch_out)
+                next_round.append(batch_out)
+            keep = set(next_round)
+            for prev_bam in current:
+                if prev_bam in owned and prev_bam not in keep:
+                    prev_bam.unlink(missing_ok=True)
+                    owned.discard(prev_bam)
+            current = next_round
+            round_idx += 1
+        fofn = work / "bams.fofn"
+        fofn.write_text("".join(f"{bam}\n" for bam in current), encoding="utf-8")
+        run_program("samtools", ["merge", "-f", "-b", str(fofn), str(output)])
+    finally:
+        for temp_bam in owned:
+            temp_bam.unlink(missing_ok=True)
+
+
 def call_consensus(pbsim_dir: Path, work: Path) -> Path:
     """Merge the subread BAM files of PBSIM3 and call HiFi reads with ``ccs``.
 
@@ -1221,10 +1269,9 @@ def call_consensus(pbsim_dir: Path, work: Path) -> Path:
     bams = sorted(pbsim_dir.glob("sd_*.bam"))
     if not bams:
         raise ValueError(f"PBSIM3 wrote no subread BAM files under {pbsim_dir}")
-    fofn, subreads = work / "bams.fofn", work / "subreads.bam"
+    subreads = work / "subreads.bam"
     consensus, report = work / "ccs.fastq.gz", work / "ccs_report.txt"
-    fofn.write_text("".join(f"{bam}\n" for bam in bams), encoding="utf-8")
-    run_program("samtools", ["merge", "-f", "-b", str(fofn), str(subreads)])
+    _merge_bams(bams, subreads, work)
     run_program(
         "ccs",
         [

@@ -1,7 +1,7 @@
 # homology bench: protein homology search (queries.faa vs db.faa) scored
 # as multi-domain AUC1 (see score.py; hits.tsv columns are query, target,
-# evalue, bitscore). Authored by hand once: workflow/01_prepare_v2.py reads
-# the pins below and never writes this file. The single executable truth for
+# evalue, bitscore). Authored by hand once: kit/recipes/homology_workflow/01_fetch_prepare.py
+# reads the pins below and never writes this file. The single executable truth for
 # each tool is tools/<name>/run.sh.
 
 [bench]
@@ -190,7 +190,7 @@ source_sha256 = [
 ]
 citation = "Steinegger M, Soding J (2017) MMseqs2 enables sensitive protein sequence searching for the analysis of massive data sets. Nat Biotechnol 35:1026-1028. doi:10.1038/nbt.3988"
 license = "not stated; the source paper's data availability statement says freely available"
-notes = "The three MMseqs2 benchmark slices share the same 1,000 queries, drawn at seed 20261130 from the 6,370 SCOP-annotated queries, and differ only in the target database. Truth keeps every SCOPe domain of a multi-domain protein; a hit on the query's own accession is excluded. Target database: all 30,430,281 targetdb sequences of the full MMseqs2 sensitivity benchmark (3,374,007 annotated targets plus 27,056,274 reversed UniProt decoys). Each tool may report up to 4,000 hits per query, ordered by ascending E-value and then descending bit score; AUC1 is measured within that budget over the queries that have at least one possible true hit."
+notes = "The three MMseqs2 benchmark slices share the same 1,000 queries, drawn at seed 20261130 from the 6,370 SCOP-annotated queries, and differ only in the target database. Truth keeps every SCOPe domain of a multi-domain protein; a hit on the query's own accession is excluded. Target database: 30,430,277 targetdb sequences of the full MMseqs2 sensitivity benchmark (3,374,007 annotated targets plus 27,056,270 reversed UniProt decoys; 4 colliding decoys excluded). Each tool may report up to 4,000 hits per query, ordered by ascending E-value and then descending bit score; AUC1 is measured within that budget over the queries that have at least one possible true hit."
 
 [datasets.pfam38-twilight-multidom]
 label = "jgi-hard-pfam38-twilight-multidom"

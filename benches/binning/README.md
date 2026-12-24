@@ -9,7 +9,7 @@ binner/run.sh <contigs.fna> <depth.tsv> <bams_manifest> <out.tsv> <threads>
 ```
 
 - Input: contig FASTA, depth table (`contigName`, `contigLen`, `totalAvgDepth`, then per-sample mean and variance), and a BAM manifest listing one BAM path per line relative to the manifest (or `-` when absent).
-- Output: tab-separated `contig_id<TAB>bin_id` rows; contigs may stay unassigned.
+- Output: headerless tab-separated `contig_id<TAB>bin_id` rows (for example `contig_0001\tbin_1`); contigs may stay unassigned, and at least one assigned contig must overlap an eligible truth genome.
 
 ## Tool directory
 
@@ -27,4 +27,4 @@ Include executable `run.sh`, optional offline `build.sh`, `tool.json`, and `NOTE
 
 ## Scoring
 
-Scorer `score.py` computes GradeBins quality: sum of `max(0, C - 5K)^2` over predicted bins divided by the number of eligible sources.
+Scorer `score.py` computes GradeBins quality: sum of `max(0, C - 5K)^2` over predicted bins divided by the number of eligible sources, where `C` is bin completeness and `K` is bin contamination.

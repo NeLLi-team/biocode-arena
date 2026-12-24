@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Fetch and prepare the homology bench datasets.
 
-Build all intermediate sets with:
+Staged and invoked by ``kit/recipes/rebuild.py`` via::
 
-    python3 benches/homology/workflow/01_fetch_prepare.py
+    pixi run --locked python -m nbb data install homology --output data
 
 Use `--inputs scope` to fetch only the SCOPe archive for v2. Use
 `--inputs mmseqs` to fetch and prepare only the MMseqs2 intermediates.
@@ -42,7 +42,6 @@ import shutil
 import struct
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -142,6 +141,8 @@ def verify_archive(path: Path, nbytes: int, sha: str) -> None:
 
 
 def verify_downloads(sources):
+    from nbb import hf_data  # noqa: PLC0415  # Staged workflow imports kit downloader.
+
     RAW.mkdir(parents=True, exist_ok=True)
     paths = {}
     for fname in sorted(sources):
@@ -151,22 +152,7 @@ def verify_downloads(sources):
             verify_archive(path, nbytes, sha)
         else:
             log(f"{fname}: missing, downloading from {url}")
-            with tempfile.NamedTemporaryFile(
-                dir=RAW, suffix=".part", delete=False
-            ) as handle:
-                partial = Path(handle.name)
-            try:
-                subprocess.run(
-                    ["curl", "-fsSL", "--retry", "3", "-o", str(partial), url],
-                    check=True,
-                )
-                verify_archive(partial, nbytes, sha)
-                mask = os.umask(0)
-                os.umask(mask)
-                os.chmod(partial, 0o666 & ~mask)
-                partial.replace(path)
-            finally:
-                partial.unlink(missing_ok=True)
+            hf_data.download_object(url, path, nbytes, sha)
         log(f"verified {fname}: {nbytes} bytes, sha256 {sha[:16]}...")
         paths[fname] = path
     return paths

@@ -15,10 +15,10 @@ Open a specification for inputs and outputs. **Coverage** shows how many ranked 
 | [Genome assembly](benches/assembly/README.md) `assembly` | **9/9** · Assembly quality |
 | [Metagenome binning](benches/binning/README.md) `binning` | **12/12** · GradeBins normalized score |
 | [Gene calling](benches/genecalling/README.md) `genecalling` | **6/6** · Exact CDS F1 |
-| [Homology search](benches/homology/README.md) `homology` | **6/6** · Family AUC1 |
+| [Homology search](benches/homology/README.md) `homology` | **6/6** · Family AUC1 (`mmseqs-1m-v2-1k` target sample approximate) |
 | [Multiple sequence alignment](benches/msa/README.md) `msa` | **6/6** · Total-column score |
 | [Ortholog inference](benches/orthologs/README.md) `orthologs` | **6/6** · Weighted pair F1 |
-| [Phylogenetic inference](benches/phylo/README.md) `phylo` | **9/9** · Split recall, plus focal quartet recovery on JGI cases |
+| [Phylogenetic inference](benches/phylo/README.md) `phylo` | **9/9** · Split recall, focal quartet recovery, and empirical RF/group agreement |
 | [Read mapping](benches/readmapping/README.md) `readmapping` | **7/7** · All-placement F1 |
 | [Variant calling](benches/variantcalling/README.md) `variantcalling` | **9/9** · Mean SNP and INDEL F1 |
 
@@ -58,7 +58,7 @@ pixi run --locked python -m nbb submission init orthologs my-ortho \
   --budget-h 3 --used-h 2.5 --net api-only --data "public development set" --license MIT
 ```
 
-Run both commands after every edit. The check writes the local scores into `biocode-arena.json`.
+Run both commands after every edit. The check writes the local scores into `biocode-arena.json`. For `assembly`, `homology`, `msa` and `phylo`, pass `--datasets` with the public subset listed in [Dataset guide](docs/datasets.md#interpret-a-local-report) when creating a submission-checker report.
 
 ```bash
 pixi run --locked -e orthologs python -m nbb check orthologs ~/my-ortho/orthologs \
@@ -79,7 +79,7 @@ Both thresholds use the **same tool ranked first by Combined**. Use its Quality 
 | Higher quality | At least `min(100, 1.05 × Q)` and strictly above Q | T |
 | Faster execution | At least `0.90 × Q` | T / 2 |
 
-Compare `self_test.quality` and the sum of core `wall_s` only if the datasets match and every time is measured. Local comparisons are estimates. The official run determines eligibility.
+Compare `self_test.quality` and the sum of core `wall_s` from `biocode-arena.json` (the CLI table rounds displayed times to 0.1 s; published totals sum `payload_wall_s`) only if the datasets match and every time is measured. Local comparisons are estimates. The official run determines eligibility.
 
 Commit `biocode-arena.json` at the root of your public GitHub repository alongside the tool directory. [Submit your repository URL and full commit SHA](https://biocode-arena.com/submit).
 
@@ -94,7 +94,7 @@ Commit `biocode-arena.json` at the root of your public GitHub repository alongsi
 | [Results JSON](https://biocode-arena.com/api/results.json) | Individual runs, software, datasets and scoring rules |
 | [Release manifest](https://biocode-arena.com/api/release.json) | Release ID and SHA-256 hashes |
 
-To compare against a saved `rankings.csv`, replace the sample Quality and total seconds with your measurements.
+To compare against a saved `rankings.csv`, replace the sample Quality and total seconds with your measurements (`--quality` requires an identical public and official panel; omit `--quality` for `homology`).
 
 ```bash
 pixi run --locked python -m nbb standings orthologs --feed rankings.csv \

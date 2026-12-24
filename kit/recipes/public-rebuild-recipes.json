@@ -1,7 +1,7 @@
 {
   "genecalling": {
     "workflow_files": {
-      "benches/genecalling/workflow/01_fetch.py": "cda363151423ebe6764152a2e101ee7ed6daaac3ec0ae7043eb5fa2fa1592b38",
+      "benches/genecalling/workflow/01_fetch.py": "ff7608749393fca30f4ae4f53d3cad393fb8d4fec8dc0ef0ee76674aa377f6a7",
       "benches/genecalling/workflow/02_prepare.py": "f9778b2ecc7d3e32a3c1df07bff14279476da5d2b3a2e142e53735d9cd79b77d"
     },
     "datasets": {
@@ -1377,8 +1377,8 @@
   },
   "readmapping": {
     "workflow_files": {
-      "benches/readmapping/workflow/01_fetch.py": "7ac8026c76234541a00d490c547ee4b67f913b4a66cb2278b37db1a05a899a13",
-      "benches/readmapping/workflow/02_prepare.py": "2766cc8c89c52b056344dc46646fba4c3604ff8ea3db16f6b829e1e4da5296bf"
+      "benches/readmapping/workflow/01_fetch.py": "f92cc060e17409701917a385f51bccb9bd37919b4226c47ceb1c36726e7b164b",
+      "benches/readmapping/workflow/02_prepare.py": "05ae25be15d5a2a0a45433e696b7bcca9441bbccaf7d4276af100c0e5b409cc4"
     },
     "datasets": {
       "dev/mini": {
@@ -1484,7 +1484,7 @@
   "homology": {
     "workflow_files": {
       "benches/homology/score.py": "f42858e46dc61286faf50f52f18a7ae2baa2187af6e1af5ef9d98f951119303f",
-      "benches/homology/workflow/01_fetch_prepare.py": "670b8cd47f879891958a484ba9c24d92cd2b62137c75242c6ff3f184a831e418",
+      "benches/homology/workflow/01_fetch_prepare.py": "8ec21d8b39ece2f091b9973bb694c67858a8e48e81cf4ac4445d4ca0fc1bccf7",
       "benches/homology/workflow/_pilot_common.py": "566f42cf279327d67c4fbb2ca6022bbad8ce4da55a472965a6c7823e6e663eb3",
       "benches/homology/workflow/_pilot_audit.py": "55d6ab469b31ba257c3eb352272362153403c50408efb5c8bee2c9655c7df034",
       "kit/recipes/homology_public.py": "d769c24537ea471fa47f9b322f849ad9a9de53f50ff7e646219c77622d6acaed",
@@ -1570,7 +1570,7 @@
   "orthologs": {
     "workflow_files": {
       "benches/orthologs/arena_input.py": "4c2566d45adae6897c9f6adbde825182fb2e28bb170589871b167d34282355ce",
-      "benches/orthologs/workflow/01_fetch_prepare.py": "252ea38fdfe112c4818363903d0dcbe132cb4801ebe664bbf593c43d1020c7da",
+      "benches/orthologs/workflow/01_fetch_prepare.py": "22ba7ef12ffcc3a2827bd831a2dd80488b1bb6269245cfa774b1a93a585e24bf",
       "benches/orthologs/workflow/published_vgnc_symbols.json": "04b0250119567be7d30cd92827783cd8c920264e7cef8b09d3c98ac75a0cef26"
     },
     "datasets": {
@@ -1803,7 +1803,7 @@
   },
   "phylo": {
     "workflow_files": {
-      "benches/phylo/workflow/01_fetch_prepare.py": "fa724ac8b09b41259026b9f7c343ce6ac21580911b35c9d8ae61e38fdb88a7ca",
+      "benches/phylo/workflow/01_fetch_prepare.py": "e421454426218d1081e6cc27cef27eafd3f9656cb05b77e8c53fdbdc00a82418",
       "benches/phylo/workflow/martijn_fig11_ref.json": "bff8db83df6284d9baba4a218375916f2a19998d3b9d9c334c441acd73713208"
     },
     "datasets": {
@@ -1856,7 +1856,7 @@
   },
   "assembly": {
     "workflow_files": {
-      "benches/assembly/workflow/01_fetch_prepare.py": "483500e69ab0c0f3311652a21d18dfb59c94f409a3c2982aa15da5025f4eda64"
+      "benches/assembly/workflow/01_fetch_prepare.py": "4517abde80d4cd32aeb021f57ae2118b9d799d1d76c3598912a19d8c3bbb4403"
     },
     "dev_source": "easy-short",
     "datasets": {

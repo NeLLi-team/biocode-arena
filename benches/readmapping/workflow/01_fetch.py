@@ -11,12 +11,9 @@ Run as ``python benches/readmapping/workflow/01_fetch.py``; ``nbb fetch
 readmapping --rebuild`` runs it first.
 """
 
-import hashlib
 import logging
 import os
 import sys
-import tempfile
-import urllib.request
 from pathlib import Path
 from typing import NamedTuple
 
@@ -25,8 +22,11 @@ import tomllib
 logger = logging.getLogger(__name__)
 
 BENCH_DIR = Path(__file__).resolve().parents[1]
-CHUNK_BYTES = 1 << 22
-DOWNLOAD_ATTEMPTS = 3
+ROOT = BENCH_DIR.parents[1]
+if (ROOT / "nbb").is_dir() and str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from nbb import hf_data  # noqa: E402  # Standalone workflow entry point.
 
 
 class Source(NamedTuple):
@@ -84,39 +84,11 @@ def ensure_source(source: Source, downloads: Path) -> None:
     """Make ``downloads/<filename>`` exist and match its pin."""
     path = downloads / source.filename
     if not path.is_file():
-        download(source, path)
+        logger.info("%s: downloading (%d bytes)", source.filename, source.nbytes)
+        hf_data.download_object(source.url, path, source.nbytes, source.sha256)
     else:
         verify(source, path)
     logger.info("verified %s: %d bytes", source.filename, source.nbytes)
-
-
-def download(source: Source, path: Path) -> None:
-    """Download a source to ``path`` through a temporary file."""
-    for attempt in range(1, DOWNLOAD_ATTEMPTS + 1):
-        logger.info("%s: downloading (attempt %d)", source.filename, attempt)
-        with tempfile.NamedTemporaryFile(
-            dir=path.parent, suffix=".part", delete=False
-        ) as handle:
-            partial = Path(handle.name)
-        try:
-            with (
-                urllib.request.urlopen(source.url, timeout=120) as response,
-                partial.open("wb") as stream,
-            ):
-                while chunk := response.read(CHUNK_BYTES):
-                    stream.write(chunk)
-            verify(source, partial)
-            mask = os.umask(0)
-            os.umask(mask)
-            os.chmod(partial, 0o666 & ~mask)
-            partial.replace(path)
-        except (OSError, ValueError):
-            if attempt == DOWNLOAD_ATTEMPTS:
-                raise
-        else:
-            return
-        finally:
-            partial.unlink(missing_ok=True)
 
 
 def verify(source: Source, path: Path) -> None:
@@ -131,14 +103,9 @@ def verify(source: Source, path: Path) -> None:
             f"{path}: {size} bytes, bench.toml pins {source.nbytes}; "
             "delete the file and rerun"
         )
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        while chunk := handle.read(CHUNK_BYTES):
-            digest.update(chunk)
-    if digest.hexdigest() != source.sha256:
-        raise ValueError(
-            f"{path}: sha256 {digest.hexdigest()}, bench.toml pins {source.sha256}"
-        )
+    digest = hf_data.sha256_file(path)
+    if digest != source.sha256:
+        raise ValueError(f"{path}: sha256 {digest}, bench.toml pins {source.sha256}")
 
 
 if __name__ == "__main__":

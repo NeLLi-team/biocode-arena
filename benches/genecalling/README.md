@@ -8,7 +8,7 @@ Predict protein-coding genes on nucleotide sequences.
 genecaller/run.sh <genome.fna> <out.gff3> <threads>
 ```
 
-- Input: genomic FASTA.
+- Input: genomic FASTA (translation table is not passed as an input; tools infer or choose the genetic code from the sequence).
 - Output: 9-column GFF3 `CDS` features with input contig ID, 1-based inclusive coordinates including the stop codon, and strand (`+` or `-`).
 
 ## Tool directory

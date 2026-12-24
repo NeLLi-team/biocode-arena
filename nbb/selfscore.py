@@ -437,13 +437,25 @@ def repo_commit(root: Path) -> str | None:
 def installed_manifest_sha256(config: dict, data_root: Path) -> str | None:
     """Return the manifest digest of the bench's installed data release, or None."""
     release = config["bench"].get("data_release")
-    if not release:
-        return None
-    path = data_root / ".nbb" / "manifests" / f"{release}.json"
+    if release:
+        path = data_root / ".nbb" / "manifests" / f"{release}.json"
+        try:
+            return bundle.manifest_sha256(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+    receipt = data_root / ".nbb" / "public-rebuild.json"
     try:
-        return bundle.manifest_sha256(json.loads(path.read_text(encoding="utf-8")))
+        payload = json.loads(receipt.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+    cases = payload.get("cases") if isinstance(payload, dict) else None
+    if (
+        isinstance(cases, dict)
+        and bool(cases)
+        and all(isinstance(entry, dict) and bool(entry) for entry in cases.values())
+    ):
+        return bundle.manifest_sha256(payload)
+    return None
 
 
 def build_self_test(

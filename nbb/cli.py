@@ -30,6 +30,7 @@ from . import (
     standings,
     submission,
 )
+from .hf_data import human_size as _human_size
 from .paths import (
     EXIT_SETUP,
     ROOT,
@@ -131,16 +132,6 @@ def _data_pins(bench: str) -> DataPins:
                 f"build the data with nbb fetch {bench} --rebuild"
             )
     return DataPins(*(section[key] for key in keys))
-
-
-def _human_size(nbytes: int) -> str:
-    """Format a byte count with decimal units, e.g. 2.8 MB."""
-    size = float(nbytes)
-    for unit in ("B", "KB", "MB", "GB"):
-        if size < 1000:
-            return f"{size:.0f} B" if unit == "B" else f"{size:.1f} {unit}"
-        size /= 1000
-    return f"{size:.1f} TB"
 
 
 def _install_bundle(
@@ -759,18 +750,36 @@ def _local_rebuild_cases(bench: str, datasets: str) -> bool:
     return distribution.rebuilt_cases(data_dir(bench=bench), bench, names)
 
 
+def _datasets_class_problem(bench: str, datasets: str) -> str | None:
+    """Return why --datasets cannot run without an explicit enforced --class."""
+    if _local_rebuild_cases(bench, datasets):
+        return None
+    names = [name.strip() for name in datasets.split(",")]
+    sources = distribution.local_source_cases(bench)
+    if (
+        distribution.operator_root(bench) is None
+        and sources
+        and set(names).issubset(sources)
+    ):
+        return (
+            f"Incomplete public rebuild at {data_dir(bench=bench)}. "
+            f"Set NBB_DATA or run nbb data install {bench}"
+        )
+    return "--datasets requires an explicit enforced --class"
+
+
 def _check_setup(args: argparse.Namespace, tool_dir: Path) -> str | None:
     """Return why the check cannot start, or None; nothing here runs the tool."""
     bench_toml = ROOT / "benches" / args.bench / "bench.toml"
+    datasets_problem = (
+        _datasets_class_problem(args.bench, args.datasets)
+        if args.datasets is not None and (not args.class_ or args.unenforced)
+        else None
+    )
     checks = [
         (not (tool_dir / "run.sh").is_file(), f"no run.sh in {tool_dir}"),
         (bool(args.report) and not args.core, "--report needs --core"),
-        (
-            args.datasets is not None
-            and (not args.class_ or args.unenforced)
-            and not _local_rebuild_cases(args.bench, args.datasets),
-            "--datasets requires an explicit enforced --class",
-        ),
+        (datasets_problem is not None, datasets_problem or ""),
         (
             bool(args.report) and not Path(args.report).is_file(),
             f"no descriptor to report into: {args.report}",
@@ -780,7 +789,7 @@ def _check_setup(args: argparse.Namespace, tool_dir: Path) -> str | None:
             not runner.AGENT_ENV_DIR.is_dir(),
             (
                 f"agent env missing: {runner.AGENT_ENV_DIR}"
-                f" (pixi install -e {runner.AGENT_ENV_DIR.name})"
+                f" (pixi install --locked -e {runner.AGENT_ENV_DIR.name})"
             ),
         ),
     ]
@@ -991,10 +1000,18 @@ def cmd_standings(args: argparse.Namespace) -> int:
             )
         rank, ranked_of = standings.quality_placement(args.quality, rows)
     if args.json:
-        print(json.dumps(result if rank is None else {**result, "rank": rank}))
+        payload = dict(result)
+        if args.top is not None:
+            payload["rows"] = rows[: args.top]
+        if rank is not None:
+            payload["rank"] = rank
+        if getattr(args, "targets", False):
+            payload["targets"] = standings.admission_targets(rows)
+        print(json.dumps(payload))
         return 0
     print(f"feed {result['generated_at'] or 'unknown'} · sha256 {digest[:12]}")
-    for row in rows[: args.top]:
+    limit = 10 if args.top is None else args.top
+    for row in rows[:limit]:
         quality = "-" if row["quality"] is None else f"{row['quality']:.1f}"
         combined = "-" if row["combined"] is None else f"{row['combined']:.1f}"
         scores = f"{combined:>5}  {quality:>5}"
@@ -1121,21 +1138,27 @@ def _doctor_data_status(
     if not expected:
         return False, "no ranked datasets available in this kit"
     required_receipts = [f"dev/{dev_set}", *expected] if dev_set else list(expected)
-    if (
-        operator is None
-        and distribution.local_source_cases(bench)
-        and not distribution.rebuilt_cases(data_root, bench, required_receipts)
-    ):
-        return False, f"incomplete install at {data_root}, run nbb data install {bench}"
+    local_receipt_ok = False
+    if operator is None and distribution.local_source_cases(bench):
+        if not distribution.rebuilt_cases(data_root, bench, required_receipts):
+            return (
+                False,
+                f"incomplete install at {data_root}, run nbb data install {bench}",
+            )
+        local_receipt_ok = True
     proc_present = {
         name
         for name in expected
         if any((r / "processed" / bench / name).is_dir() for r in roots)
     }
     raw_note = (
-        f"raw rebuild pins {raw_present}/{len(pins)}"
-        if pins
-        else "workflow-generated only"
+        "local receipt verified"
+        if local_receipt_ok
+        else (
+            f"raw rebuild pins {raw_present}/{len(pins)}"
+            if pins
+            else "workflow-generated only"
+        )
     )
     if proc_present:
         total = len(expected)
@@ -1160,6 +1183,28 @@ def _doctor_data_status(
         f"raw pins {raw_present}/{len(pins)}"
         + ("" if pins else " (workflow-generated only)"),
     )
+
+
+def _doctor_env_status(
+    bench_name: str, env: str, *, has_cuda: bool
+) -> tuple[bool, str]:
+    """Return `(env_ok, detail)` checking category and required scorer envs."""
+    envs_dir = ROOT / ".pixi" / "envs"
+    if bench_name == "binning":
+        if (envs_dir / env).is_dir():
+            return True, "env installed"
+        if (envs_dir / "binning-cpu").is_dir():
+            return True, "env installed (binning-cpu)"
+        recommended = env if has_cuda else "binning-cpu"
+        return False, f"env missing: pixi install --locked -e {recommended}"
+    required = (
+        (env, "variantcalling-happy") if bench_name == "variantcalling" else (env,)
+    )
+    missing = [name for name in required if not (envs_dir / name).is_dir()]
+    if not missing:
+        return True, "env installed"
+    flags = " ".join(f"-e {name}" for name in missing)
+    return False, f"env missing: pixi install --locked {flags}"
 
 
 def cmd_doctor(args) -> int:
@@ -1215,7 +1260,7 @@ def cmd_doctor(args) -> int:
         ),
     )
     line(
-        f"agent env (pixi install -e {runner.AGENT_ENV_DIR.name})",
+        f"agent env (pixi install --locked -e {runner.AGENT_ENV_DIR.name})",
         runner.AGENT_ENV_DIR.is_dir(),
         str(runner.AGENT_ENV_DIR),
     )
@@ -1241,7 +1286,7 @@ def cmd_doctor(args) -> int:
         with open(bench_toml, "rb") as fh:
             config = tomllib.load(fh)
         env = config["bench"]["env"]
-        env_ok = (ROOT / ".pixi" / "envs" / env).is_dir()
+        env_ok, env_text = _doctor_env_status(bench_name, env, has_cuda=cuda)
         data_root = data_dir(bench=bench_name)
         data_ok, data_text = _doctor_data_status(
             bench_name,
@@ -1255,9 +1300,7 @@ def cmd_doctor(args) -> int:
         line(
             f"bench {bench_name}",
             env_ok and data_ok,
-            ("env installed" if env_ok else f"env missing: pixi install -e {env}")
-            + ", "
-            + data_text,
+            f"{env_text}, {data_text}",
         )
     enforce = enforce and failure is None
     verdict = (
@@ -1279,7 +1322,10 @@ _UPSTREAM = re.compile(r"(https://[^@\s]+)@([0-9a-f]{40})(?::(.+))?")
 def _builder(value: str) -> dict:
     """Parse MODEL[:EFFORT]."""
     model, colon, effort = value.rpartition(":")
-    if not colon:
+    # A local model tag such as qwen3:32b is part of the model ID.
+    if not colon or re.fullmatch(
+        r"\d+(?:\.\d+)?[bm](?:[-.]\S+)?", effort, re.IGNORECASE
+    ):
         model, effort = value, ""
     if not model.strip():
         raise ValueError(f"--builder {value!r} needs a model name")
@@ -1517,7 +1563,7 @@ def main(argv=None):
     )
     p.add_argument("bench")
     p.add_argument("--feed", metavar="PATH_OR_URL")
-    p.add_argument("--top", type=int, default=10)
+    p.add_argument("--top", type=int, default=None)
     p.add_argument("--quality", type=float)
     p.add_argument("--wall-s", type=float)
     p.add_argument("--targets", action="store_true")

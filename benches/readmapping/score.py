@@ -1,8 +1,8 @@
 """Score each read/mate using its first primary record, including unmapped firsts.
 
 All-placement F1 includes every MAPQ. Confidence diagnostics use tied AP
-with 255 ranked last. See docs/reference/metrics.md for placement and
-sequence validation and the fixed sampling protocol.
+with 255 ranked last. See benches/readmapping/README.md for the input/output
+contract and scoring summary.
 """
 
 import gzip
@@ -196,7 +196,8 @@ def score_run(
         return failure(f"no alignment records in {out_path}")
     if tally.n_matched == 0:
         return failure(
-            "no record names a read of the input (read names are r<N>/1 and r<N>/2)"
+            "no record names a read of the input "
+            "(read names are r<N>, or r<N>/1 and r<N>/2)"
         )
     metrics = summarize(truth, tally)
     strata = Path(private_dir) / "strata.tsv"
@@ -495,7 +496,7 @@ def parse_record(line: str, line_no: int) -> SamRecord:
     Raises:
         ValueError: The line has too few fields, a non-integer FLAG, POS or
             MAPQ, a MAPQ outside 0-255, or is a mapped record that breaks the
-            rules in the module docstring. The message names the line.
+            SAM validation rules. The message names the line.
     """
     fields = line.split("\t", MIN_SAM_FIELDS)
     if len(fields) < MIN_SAM_FIELDS:

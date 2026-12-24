@@ -229,7 +229,7 @@ def test_download_progress_resets_stalls_and_404_fails_fast(
 ) -> None:
     """Byte progress resets stall budget while HTTP 404 aborts immediately."""
     sleeps: list[float] = []
-    payload = b"0123456789abcdefghij"
+    payload = b"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGH"
     sha = hashlib.sha256(payload).hexdigest()
     chunks = [payload[i : i + 2] for i in range(0, len(payload), 2)]
     calls = 0
@@ -348,3 +348,75 @@ def test_shipped_hf_manifest_integrity_and_no_leaks() -> None:
                 assert not rel.is_absolute()
                 assert ".." not in rel.parts
                 assert rel.parts[0] in {"processed", "private", "raw"}
+
+
+def test_wrong_size_completed_download_fails_fast(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A completed curl transfer (exit 0) with wrong byte count fails immediately."""
+    expected = b"expected-16bytes"
+    sha = hashlib.sha256(expected).hexdigest()
+
+    class _Proc:
+        def __init__(self, rc: int) -> None:
+            self.returncode = rc
+
+    for wrong in (b"short", b"much-longer-than-expected-payload"):
+        calls = 0
+
+        def wrong_curl(cmd: list[str], *, check: bool, body: bytes = wrong) -> _Proc:
+            nonlocal calls
+            assert not check
+            calls += 1
+            Path(cmd[cmd.index("-o") + 1]).write_bytes(body)
+            return _Proc(0)
+
+        monkeypatch.setattr(hf_data.subprocess, "run", wrong_curl)
+        monkeypatch.setattr(hf_data.time, "sleep", lambda _s: None)
+        dest = tmp_path / f"wrong-{len(wrong)}.bin"
+        with pytest.raises(ValueError, match="expected 16 bytes"):
+            hf_data.download_object(
+                "https://example.test/changed", dest, len(expected), sha
+            )
+        assert calls == 1
+        assert not dest.with_name(dest.name + ".part").exists()
+
+
+def test_transient_http_403_retries_without_discarding_part(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Transient HTTP 403 (such as CDN rate limiting) preserves .part and retries."""
+    payload = b"hello-ebi-resume"
+    sha = hashlib.sha256(payload).hexdigest()
+    dest = tmp_path / "reads.fastq.gz"
+    calls = 0
+
+    class _Proc:
+        def __init__(self, rc: int) -> None:
+            self.returncode = rc
+
+    def flaky_curl(cmd: list[str], *, check: bool) -> _Proc:
+        nonlocal calls
+        assert not check
+        calls += 1
+        headers = Path(cmd[cmd.index("-D") + 1])
+        out = Path(cmd[cmd.index("-o") + 1])
+        if calls == 1:
+            out.write_bytes(payload[:6])
+            headers.write_text("HTTP/1.1 200 OK\r\n", encoding="ascii")
+            return _Proc(56)
+        if calls == 2:
+            headers.write_text("HTTP/1.1 403 Forbidden\r\n", encoding="ascii")
+            return _Proc(22)
+        assert out.read_bytes() == payload[:6]
+        out.write_bytes(payload)
+        headers.write_text("HTTP/1.1 206 Partial Content\r\n", encoding="ascii")
+        return _Proc(0)
+
+    monkeypatch.setattr(hf_data.subprocess, "run", flaky_curl)
+    monkeypatch.setattr(hf_data.time, "sleep", lambda _s: None)
+    hf_data.download_object(
+        "https://example.test/reads.fastq.gz", dest, len(payload), sha
+    )
+    assert calls == 3
+    assert dest.read_bytes() == payload

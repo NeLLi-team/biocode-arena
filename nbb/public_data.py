@@ -111,8 +111,6 @@ def panels(category: str | None) -> list[Panel]:
 def describe(panel: Panel) -> None:
     """Print explicit case IDs for a single category, including any omissions."""
     missing = [name for name in panel.ranked if name not in panel.available]
-    cfg = panel.config["bench"]
-    print("Builder examples", cfg.get("dev_set_v2", cfg["dev_set"]))
     if panel.available:
         print("Local check fixture", panel.cases[0])
     print("Available ranked IDs", ",".join(panel.available) or "none")

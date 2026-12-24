@@ -22,7 +22,6 @@ import re
 import sys
 import tarfile
 import tempfile
-import urllib.request
 from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
 from pathlib import Path
@@ -35,8 +34,11 @@ BENCH_DIR = HERE.parents[1]
 ROOT = HERE.parents[3]
 if str(BENCH_DIR) not in sys.path:
     sys.path.insert(0, str(BENCH_DIR))
+if (ROOT / "nbb").is_dir() and str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 import arena_input  # noqa: E402  # Standalone workflow entry point.
+from nbb import hf_data  # noqa: E402  # Standalone workflow entry point.
 
 YGOB_SPECIES = {
     "Scerevisiae": (11, 21),
@@ -148,27 +150,8 @@ def ensure_sources(raw_dir: Path, pins: dict[str, SourcePin]) -> None:
                     f"(expected {pin.nbytes} bytes, sha256 {pin.sha256})"
                 )
             continue
-        tmp = raw_dir / f".{filename}.part"
         print(f"[fetch] {pin.url} -> {dest}", flush=True)
-        try:
-            with (
-                urllib.request.urlopen(pin.url, timeout=120) as response,
-                tmp.open("wb") as handle,
-            ):
-                hasher = hashlib.sha256()
-                total = 0
-                while chunk := response.read(1 << 20):
-                    handle.write(chunk)
-                    hasher.update(chunk)
-                    total += len(chunk)
-            if total != pin.nbytes or hasher.hexdigest() != pin.sha256:
-                raise ValueError(
-                    f"Downloaded {filename} mismatch: got {total} bytes / "
-                    f"{hasher.hexdigest()}, expected {pin.nbytes} / {pin.sha256}"
-                )
-            tmp.replace(dest)
-        finally:
-            tmp.unlink(missing_ok=True)
+        hf_data.download_object(pin.url, dest, pin.nbytes, pin.sha256)
 
 
 def parse_fasta_lines(lines: list[str], label: str) -> dict[str, str]:

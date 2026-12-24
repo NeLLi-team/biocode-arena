@@ -13,11 +13,8 @@ sent to the server: the five StartLink-exp files are all called
 """
 
 import argparse
-import hashlib
 import os
 import sys
-import time
-import urllib.request
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,9 +22,11 @@ from pathlib import Path
 import tomllib
 
 BENCH_TOML = Path(__file__).resolve().parents[1] / "bench.toml"
-CHUNK_BYTES = 1 << 20
-ATTEMPTS = 4
-TIMEOUT_S = 120
+ROOT = Path(__file__).resolve().parents[3]
+if (ROOT / "nbb").is_dir() and str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from nbb import hf_data  # noqa: E402  # Standalone workflow entry point.
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,46 +67,19 @@ def read_pins(config: dict, names: Sequence[str] | None = None) -> Iterator[Pin]
         )
 
 
-def sha256_of(path: Path) -> str:
-    """Return the SHA-256 of a file, read in chunks."""
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        while chunk := handle.read(CHUNK_BYTES):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def matches(path: Path, pin: Pin) -> bool:
     """Say whether a file has the pinned size and SHA-256."""
     return (
         path.is_file()
         and path.stat().st_size == pin.nbytes
-        and sha256_of(path) == pin.sha256
+        and hf_data.sha256_file(path) == pin.sha256
     )
 
 
 def download(pin: Pin, target: Path) -> None:
-    """Download a pin to `target`, retrying; the file appears only when complete."""
-    partial = target.with_name(target.name + ".part")
+    """Download a pin to `target` with byte-level resume and SHA-256 check."""
     url = pin.url.partition("#")[0]
-    for attempt in range(ATTEMPTS):
-        try:
-            with (
-                urllib.request.urlopen(url, timeout=TIMEOUT_S) as response,
-                partial.open("wb") as out,
-            ):
-                while chunk := response.read(CHUNK_BYTES):
-                    out.write(chunk)
-            break
-        except OSError as err:  # the retry loop needs its handler
-            if attempt == ATTEMPTS - 1:
-                raise
-            print(f"retrying {url}: {err}", file=sys.stderr)
-            time.sleep(2**attempt)
-    if not matches(partial, pin):
-        partial.unlink()
-        raise ValueError(f"{url}: downloaded bytes do not match the pinned size/sha256")
-    partial.rename(target)
+    hf_data.download_object(url, target, pin.nbytes, pin.sha256)
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:

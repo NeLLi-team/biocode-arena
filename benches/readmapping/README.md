@@ -8,7 +8,7 @@ Map sequencing reads to a nucleotide reference.
 mapper/run.sh <ref.fa> <manifest.tsv> <out.sam> <threads>
 ```
 
-- Input: reference FASTA and tab-separated manifest (`sample`, `tech`, `files`) with FASTQ paths relative to the manifest (Illumina pairs list `R1,R2`; `ont` and `hifi` list one file).
+- Input: reference FASTA and tab-separated manifest (`sample`, `tech`, `files`) with FASTQ paths relative to the manifest (optionally gzip-compressed; Illumina pairs list `R1,R2`, while `ont` and `hifi` list one file).
 - Output: plain SAM with valid 1-based coordinates, CIGAR operations matching `SEQ`, and mate flags for paired reads. The scorer uses the first primary alignment per read.
 
 ## Tool directory
@@ -31,4 +31,4 @@ Keep only profiles your tool supports. `NOTES.md` (<= 64 KiB UTF-8) requires non
 
 ## Scoring
 
-Scorer `score.py` computes all-placement F1 (correct contig and strand, reference span IoU >= 0.5, and at least half of the query aligned). Timing includes index construction.
+Scorer `score.py` computes all-placement F1 (correct contig and strand, reference span IoU >= 0.5, at least half of the query aligned, and at least 25 aligned bases for paired-end reads). Timing includes index construction.

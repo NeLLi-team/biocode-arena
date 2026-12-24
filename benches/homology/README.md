@@ -9,7 +9,7 @@ search/run.sh <queries.faa> <db.faa> <out.tsv> <threads>
 ```
 
 - Input: query and database protein FASTA files.
-- Output: 4 tab-separated columns (`query_id`, `target_id`, `evalue`, `bitscore`) grouped contiguously by query, sorted by ascending finite nonnegative E-value then descending bit score, up to 4,000 unique nonself hits per query.
+- Output: nonempty file with 4 tab-separated columns (`query_id`, `target_id`, `evalue`, `bitscore`) grouped contiguously by query, sorted by ascending finite nonnegative E-value then descending finite bit score, up to 4,000 unique nonself hits per query.
 
 ## Tool directory
 

@@ -288,10 +288,17 @@ def warnings(descriptor: dict, tool_dir: Path, bench: str) -> list[str]:
     messages = [_describe(flag) for flag in flags if flag["check"] in WARNING_CHECKS]
     test = descriptor.get("self_test", {})
     if isinstance(test, dict) and _report_panel(config, test)[1]:
-        messages.append(
-            "Local report only. The submission checker expects different dataset IDs "
-            "for this category."
-        )
+        tiers = selfscore.read_core_tiers(ROOT / "config" / "policy.yaml")
+        intake = selfscore.core_dataset_names(config, tiers)
+        local = selfscore.local_dataset_names(config, tiers)
+        if set(intake).issubset(set(local)):
+            hint = f" For submission intake, re-run with --datasets {','.join(intake)}."
+        else:
+            hint = (
+                f" The submission checker expects {', '.join(intake)} "
+                "for this category."
+            )
+        messages.append(f"Local report only.{hint}")
     return messages
 
 

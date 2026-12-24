@@ -2,6 +2,7 @@
 
 import argparse
 import gzip
+import importlib.util
 import re
 import shlex
 from pathlib import Path
@@ -680,29 +681,198 @@ def test_interrupted_hf_install_cleans_strays_and_keeps_completed_receipts(
     assert recorded["binning/il-easy-one"]
 
 
-def test_check_cli_accepts_core_with_datasets(monkeypatch: pytest.MonkeyPatch) -> None:
-    """`nbb check` allows combining --core and --datasets for intake reports."""
-    captured: dict[str, argparse.Namespace] = {}
+def test_check_setup_reports_missing_local_rebuild_for_datasets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Missing NBB_DATA on --core --datasets reports rebuild error, not --class."""
+    tool = tmp_path / "tool"
+    tool.mkdir()
+    script = tool / "run.sh"
+    script.write_text("#!/bin/sh\n", encoding="utf-8")
+    script.chmod(0o755)
+    descriptor = tmp_path / "biocode-arena.json"
+    descriptor.write_text("{}\n", encoding="utf-8")
+    monkeypatch.setenv("NBB_DATA", str(tmp_path / "missing-data"))
+    monkeypatch.delenv("NBB_INTERNAL_DATA", raising=False)
+    args = argparse.Namespace(
+        bench="msa",
+        tool_dir=str(tool),
+        class_=None,
+        core=True,
+        datasets="balibase-rv11-rv12,balibase-rv20-rv50",
+        report=str(descriptor),
+        unenforced=False,
+    )
+    problem = cli._check_setup(args, tool)
+    assert problem is not None
+    assert "Incomplete public rebuild" in problem
+    assert "NBB_DATA" in problem
+    assert "--class" not in problem
 
-    def capture(args: argparse.Namespace) -> int:
-        captured["args"] = args
-        return 0
 
-    monkeypatch.setattr(cli, "cmd_check", capture)
+def test_installed_manifest_sha256_uses_public_rebuild_receipt(tmp_path: Path) -> None:
+    """Local public-rebuild installs produce a deterministic manifest digest."""
+    panel = public_data.panels("msa")[0]
+    assert selfscore.installed_manifest_sha256(panel.config, tmp_path) is None
+    marker = tmp_path / rebuild.MARKER
+    marker.parent.mkdir(parents=True)
+    rebuild.write_marker(marker, {"msa/dev/mini": None})
+    assert selfscore.installed_manifest_sha256(panel.config, tmp_path) is None
+    rebuild.write_marker(marker, {"msa/dev/mini": {"processed/msa/dev/mini/f": "a"}})
+    digest = selfscore.installed_manifest_sha256(panel.config, tmp_path)
+    assert isinstance(digest, str)
+    assert len(digest) == 64
+    assert all(ch in "0123456789abcdef" for ch in digest)
+
+
+def test_doctor_env_status_supports_binning_cpu_and_variantcalling_happy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """doctor accepts binning-cpu on CPU hosts and checks variantcalling-happy."""
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    envs = tmp_path / ".pixi" / "envs"
+    ok, msg = cli._doctor_env_status("binning", "binning", has_cuda=False)
+    assert not ok
+    assert "pixi install --locked -e binning-cpu" in msg
+    ok_cuda, msg_cuda = cli._doctor_env_status("binning", "binning", has_cuda=True)
+    assert not ok_cuda
+    assert "pixi install --locked -e binning" in msg_cuda
+    (envs / "binning-cpu").mkdir(parents=True)
+    ok_cpu, msg_cpu = cli._doctor_env_status("binning", "binning", has_cuda=False)
+    assert ok_cpu
+    assert "binning-cpu" in msg_cpu
+
+    (envs / "variantcalling").mkdir(parents=True)
+    ok_vc, msg_vc = cli._doctor_env_status(
+        "variantcalling", "variantcalling", has_cuda=False
+    )
+    assert not ok_vc
+    assert "variantcalling-happy" in msg_vc
+    (envs / "variantcalling-happy").mkdir(parents=True)
+    ok_vc2, msg_vc2 = cli._doctor_env_status(
+        "variantcalling", "variantcalling", has_cuda=False
+    )
+    assert ok_vc2
+    assert msg_vc2 == "env installed"
+
+
+def test_doctor_data_status_reports_local_receipt_verified(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verified public rebuild installs report local receipt instead of raw pins."""
+    panel = public_data.panels("phylo")[0]
+    make_install(panel, tmp_path)
+    monkeypatch.delenv("NBB_INTERNAL_DATA", raising=False)
+    ok, msg = cli._doctor_data_status(
+        "phylo", panel.config, tmp_path, policy_tiers=TIERS, host_cpu_datasets=None
+    )
+    assert ok
+    assert "local receipt verified" in msg
+    assert "raw rebuild pins" not in msg
+
+
+def test_submission_warnings_include_actionable_dataset_hints(tmp_path: Path) -> None:
+    """Local-only warnings name exact --datasets flags or expected intake fixtures."""
+    tool = tmp_path / "tool"
+    tool.mkdir()
+    (tool / "run.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+    phylo_notes = submission.warnings({"self_test": {}}, tool, "phylo")
+    assert any(
+        "Local report only." in note and "--datasets sate-1000M1,ft2-aa1250" in note
+        for note in phylo_notes
+    )
+    gc_notes = submission.warnings({"self_test": {}}, tool, "genecalling")
+    assert any(
+        "Local report only." in note and "startlink-k12" in note for note in gc_notes
+    )
+
+
+def test_builder_tag_is_not_a_reasoning_effort() -> None:
+    """Model size tags like qwen3:32b stay in model while trailing effort parses."""
+    assert cli._builder("qwen3:32b") == {"model": "qwen3:32b", "effort": None}
+    assert cli._builder("qwen3:32b:high") == {"model": "qwen3:32b", "effort": "high"}
+    assert cli._builder("gpt-6.3-astra:xhigh") == {
+        "model": "gpt-6.3-astra",
+        "effort": "xhigh",
+    }
+
+
+def test_standings_json_respects_top_and_targets(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """standings --json slices by --top when given and attaches --targets."""
+    feed = tmp_path / "rankings.csv"
+    feed.write_text(
+        "ranking,category,rank,name,kind,model,effort,combined,quality,speed,run_time_s\n"
+        "software,msa,1,Leader,ai,model-a,high,90.0,80.0,80.0,100.0\n"
+        "software,msa,2,RunnerUp,ai,model-b,high,85.0,78.0,75.0,120.0\n",
+        encoding="utf-8",
+    )
     with pytest.raises(SystemExit) as stop:
         cli.main(
             [
-                "check",
+                "standings",
                 "msa",
-                "/tmp/tool",
-                "--core",
-                "--datasets",
-                "balibase-rv11-rv12,balibase-rv20-rv50",
-                "--report",
-                "/tmp/biocode-arena.json",
+                "--feed",
+                str(feed),
+                "--top",
+                "1",
+                "--targets",
+                "--json",
             ]
         )
     assert stop.value.code == 0
-    assert captured["args"].core is True
-    assert captured["args"].datasets == "balibase-rv11-rv12,balibase-rv20-rv50"
-    assert captured["args"].report == "/tmp/biocode-arena.json"
+    payload = rebuild.json.loads(capsys.readouterr().out)
+    assert len(payload["rows"]) == 1
+    assert payload["rows"][0]["label"].startswith("Leader")
+    assert payload["targets"]["best_quality"] == 80.0
+    assert payload["targets"]["speed_path_max_wall_s"] == 50.0
+
+    with pytest.raises(SystemExit) as stop_all:
+        cli.main(["standings", "msa", "--feed", str(feed), "--json"])
+    assert stop_all.value.code == 0
+    payload_all = rebuild.json.loads(capsys.readouterr().out)
+    assert len(payload_all["rows"]) == 2
+    assert "targets" not in payload_all
+
+
+def test_readmapping_merge_bams_batches_under_open_file_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Batched BAM merging never exceeds batch_size open files and cleans up temps."""
+    path = ROOT / "benches" / "readmapping" / "workflow" / "02_prepare.py"
+    spec = importlib.util.spec_from_file_location("rm_prepare", path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    work = tmp_path / "work"
+    work.mkdir()
+    bams = []
+    for idx in range(12):
+        bam = tmp_path / f"sd_{idx:04d}.bam"
+        bam.write_text(f"bam-{idx}\n", encoding="utf-8")
+        bams.append(bam)
+
+    calls: list[list[str]] = []
+
+    def fake_run(program: str, argv: list[str], **_kw: object) -> None:
+        assert program == "samtools"
+        assert argv[:3] == ["merge", "-f", "-b"]
+        fofn = Path(argv[3])
+        out = Path(argv[4])
+        inputs = fofn.read_text(encoding="utf-8").splitlines()
+        assert 1 <= len(inputs) <= 3
+        calls.append(inputs)
+        merged = "".join(Path(item).read_text(encoding="utf-8") for item in inputs)
+        out.write_text(merged, encoding="utf-8")
+
+    monkeypatch.setattr(module, "run_program", fake_run)
+    output = work / "subreads.bam"
+    module._merge_bams(bams, output, work, batch_size=3)
+    assert len(calls) == 6  # r0: 4x3 -> 4; r1: 3 + carry 1 -> 2; final: 2 -> 1
+    assert output.read_text(encoding="utf-8") == "".join(
+        f"bam-{idx}\n" for idx in range(12)
+    )
+    assert not list(work.glob("subreads.r*.bam"))

@@ -5,13 +5,12 @@ from __future__ import annotations
 
 import argparse
 import gzip
-import hashlib
 import logging
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
-import time
 import zipfile
 from pathlib import Path
 
@@ -21,6 +20,11 @@ logger = logging.getLogger(__name__)
 
 BENCH_DIR = Path(__file__).resolve().parents[1]
 ROOT = BENCH_DIR.parents[1]
+if (ROOT / "nbb").is_dir() and str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from nbb import hf_data  # noqa: E402  # Standalone workflow entry point.
+
 SEED = 11
 MINI_BASES = 200_000_000
 COMPLETE_SUFFIX = "_complete_genome.fasta"
@@ -34,12 +38,6 @@ ALL_DATASETS = ("dev/mini", "easy-short", "easy-long", *MEDIUM_DATASETS)
 VALID_DNA = frozenset("ACGTRYSWKMBDHVN")
 
 
-def sha256_file(path: Path) -> str:
-    """Return the hex SHA-256 digest of a file."""
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
-
-
 def _seqkit_bin() -> Path:
     """Locate seqkit in the locked assembly Pixi environment or on PATH."""
     candidate = ROOT / ".pixi" / "envs" / "assembly" / "bin" / "seqkit"
@@ -51,80 +49,17 @@ def _seqkit_bin() -> Path:
     raise FileNotFoundError("seqkit not found; install pixi environment 'assembly'")
 
 
-def _resume_curl(fname: str, url: str, part: Path, size: int) -> None:
-    """Stream url into part with progress-aware resume retries."""
-    max_stalls, max_attempts, stalls = 8, 200, 0
-    for _ in range(max_attempts):
-        before = part.stat().st_size if part.is_file() else 0
-        proc = subprocess.run(
-            [
-                "curl",
-                "-fL",
-                "-C",
-                "-",
-                "--connect-timeout",
-                "30",
-                "--speed-limit",
-                "1024",
-                "--speed-time",
-                "120",
-                "-sS",
-                "-o",
-                str(part),
-                url,
-            ],
-            check=False,
-        )
-        after = part.stat().st_size if part.is_file() else 0
-        if after == size:
-            return
-        if proc.returncode == 33 or after > size:
-            part.unlink(missing_ok=True)
-            after = 0
-        if after > before:
-            stalls, delay = 0, 2
-        else:
-            stalls += 1
-            if stalls >= max_stalls:
-                raise ValueError(
-                    f"{fname}: download stalled after {max_stalls} failed attempts"
-                )
-            delay = min(30, 5 * stalls)
-        logger.warning(
-            "Retrying %s (%d/%d bytes, curl exit %d) in %ds",
-            fname,
-            after,
-            size,
-            proc.returncode,
-            delay,
-        )
-        time.sleep(delay)
-    raise ValueError(f"{fname}: download exceeded {max_attempts} resume attempts")
-
-
 def fetch_verified(raw_dir: Path, url: str, size: int, expected: str) -> Path:
     """Verify a cached raw source or fetch it with resume and SHA-256 check."""
     raw_dir.mkdir(parents=True, exist_ok=True)
     fname = url.rsplit("/", 1)[-1]
     target = raw_dir / fname
     if target.is_file():
-        if target.stat().st_size != size or sha256_file(target) != expected:
+        if target.stat().st_size != size or hf_data.sha256_file(target) != expected:
             raise ValueError(f"{fname}: cached file differs from pin")
         return target
-    part = raw_dir / f"{fname}.part"
-    if part.is_file():
-        part_size = part.stat().st_size
-        if part_size == size and sha256_file(part) == expected:
-            part.replace(target)
-            return target
-        if part_size >= size:
-            part.unlink()
     logger.info("Downloading %s (%d bytes)", fname, size)
-    _resume_curl(fname, url, part, size)
-    if part.stat().st_size != size or sha256_file(part) != expected:
-        part.unlink(missing_ok=True)
-        raise ValueError(f"{fname}: downloaded bytes differ from bench.toml pin")
-    part.replace(target)
+    hf_data.download_object(url, target, size, expected)
     return target
 
 

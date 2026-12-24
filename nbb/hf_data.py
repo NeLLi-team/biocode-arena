@@ -23,6 +23,7 @@ __all__ = [
     "expected_dataset_files",
     "fetch_raw_file",
     "hf_cases_for",
+    "human_size",
     "install_datasets",
     "load_manifest",
     "resolve_url",
@@ -36,13 +37,13 @@ logger = logging.getLogger(__name__)
 MANIFEST_PATH = ROOT / "kit" / "recipes" / "hf-reference-manifest.json"
 DEFAULT_HF_URL = "https://huggingface.co/datasets"
 USER_AGENT = "biocode-arena/1.0"
-MAX_STALLS = 8
-MAX_ATTEMPTS = 200
+MAX_STALLS = 20
+MAX_ATTEMPTS = 400
 BASE_BACKOFF_S = 5.0
 MAX_RETRY_AFTER_S = 120.0
 _HEX40 = re.compile(r"[0-9a-f]{40}")
 _HEX64 = re.compile(r"[0-9a-f]{64}")
-_PERMANENT_HTTP = frozenset({400, 401, 403, 404, 410})
+_PERMANENT_HTTP = frozenset({400, 401, 404, 410})
 
 HashCache = dict[tuple[int, int, int, int], str]
 
@@ -277,6 +278,11 @@ def _download_with_resume(
         after = part.stat().st_size if part.is_file() else 0
         if after == expected_bytes:
             return
+        if rc == 0:
+            part.unlink(missing_ok=True)
+            raise ValueError(
+                f"{url}: downloaded {after} bytes, expected {expected_bytes} bytes"
+            )
         status = _last_http_status(headers_path)
         if status in _PERMANENT_HTTP:
             part.unlink(missing_ok=True)
@@ -341,6 +347,16 @@ def _link_or_copy(src: Path, dst: Path) -> None:
         shutil.copy2(src, dst)
 
 
+def human_size(nbytes: int) -> str:
+    """Format a byte count with decimal units, e.g. 2.8 MB."""
+    size = float(nbytes)
+    for unit in ("B", "KB", "MB", "GB"):
+        if size < 1000:
+            return f"{size:.0f} B" if unit == "B" else f"{size:.1f} {unit}"
+        size /= 1000
+    return f"{size:.1f} TB"
+
+
 def _cache_blob(
     data_root: Path,
     repo_id: str,
@@ -356,7 +372,7 @@ def _cache_blob(
     )
     if not _matches(blob, expected_bytes, expected_sha256, hash_cache):
         url = resolve_url(repo_id, commit, repo_path)
-        logger.info("Fetching %s (%.1f MB)", repo_path, expected_bytes / 1e6)
+        logger.info("Fetching %s (%s)", repo_path, human_size(expected_bytes))
         download_object(url, blob, expected_bytes, expected_sha256)
     return blob
 
