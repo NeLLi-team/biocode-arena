@@ -144,6 +144,8 @@ def commands(bench: str, names: list[str]) -> Iterator[list[str]]:
         if "mmseqs-1m-v2-1k" in names:
             steps.append("mmseqs-1m-v2-1k")
         yield ["homology_public.py", "--datasets", *steps]
+    elif bench == "msa":
+        yield ["01_fetch_prepare.py", "--overwrite", "--datasets", *names]
     elif bench == "orthologs":
         yield ["01_fetch_prepare.py", "--datasets", *names]
     elif bench == "readmapping":
@@ -335,6 +337,14 @@ def rebuild_cases(bench: str, recipe: dict, rows: dict, root: Path) -> None:
         stage_definition(bench, recipe, rows)
         for name in rows:
             key = f"{bench}/{name}"
+            if key not in cases and any(
+                (root / role / bench / name).exists()
+                for role in ("processed", "private")
+            ):
+                raise ValueError(
+                    f"{key}: unrecorded files already exist in destination; "
+                    "inspect or use a fresh --data-root"
+                )
             if cases.get(key) and prepared_files(root, bench, name) != cases[key]:
                 raise ValueError(
                     f"{key}: prepared file digest mismatch; inspect or use a fresh"

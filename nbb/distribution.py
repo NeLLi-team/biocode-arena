@@ -19,10 +19,6 @@ PREPARED = {
         "fc595943d62f46c191df44dde29fb5be4a39c91c34dbc42e873bc69ce0d17cdb",
         18530129920,
     ),
-    "msa-public-20261125-v1": (
-        "cc8968b9577deba7e06270fbf5a7e87f99a8cb718ccfbb73eba25ba186a6db81",
-        37201920,
-    ),
     "phylo-public-20261125-v1": (
         "2f8648c5c25d5df513faadc1f11d7e15ba2d199df49fa25bdf090ce746171c1c",
         110407680,

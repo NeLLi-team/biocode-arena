@@ -16,13 +16,13 @@ Open a specification for inputs and outputs. **Coverage** shows how many ranked 
 | [Metagenome binning](benches/binning/README.md) `binning` | **0/12** · GradeBins normalized score |
 | [Gene calling](benches/genecalling/README.md) `genecalling` | **4/6** · Exact CDS F1 |
 | [Homology search](benches/homology/README.md) `homology` | **4/6** · Family AUC1 |
-| [Multiple sequence alignment](benches/msa/README.md) `msa` | **2/6** · Total-column score |
+| [Multiple sequence alignment](benches/msa/README.md) `msa` | **5/6** · Total-column score |
 | [Ortholog inference](benches/orthologs/README.md) `orthologs` | **6/6** · Weighted pair F1 |
 | [Phylogenetic inference](benches/phylo/README.md) `phylo` | **2/9** · Split recall, plus focal quartet recovery on JGI cases |
 | [Read mapping](benches/readmapping/README.md) `readmapping` | **7/7** · All-placement F1 |
 | [Variant calling](benches/variantcalling/README.md) `variantcalling` | **9/9** · Mean SNP and INDEL F1 |
 
-> **Local testing only** for gene calling, read mapping and variant calling. The submission checker currently expects different datasets for these three categories. Binning has no public download yet.
+> **Local testing vs submission intake:** Gene calling, read mapping and variant calling currently use different submission-checker datasets (`Local testing only`). Alignment installs 5/6 ranked datasets locally; pass `--datasets balibase-rv11-rv12,balibase-rv20-rv50` to `nbb check msa` for the current 2-case submission checker. Binning has no public download yet.
 
 ## Quickstart
 

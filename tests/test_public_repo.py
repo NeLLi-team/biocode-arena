@@ -247,3 +247,13 @@ def test_no_private_website_manuscript_or_agent_leaks():
         text = path.read_text(encoding="utf-8", errors="ignore")
         for token in forbidden:
             assert token not in text, f"forbidden token {token!r} in {path.relative_to(ROOT)}"
+        checked = (
+            text.replace(
+                'DEFAULT_DATA_URL = "https://dl.newlineages.com/nelli-bio-bench"', ""
+            )
+            if path.relative_to(ROOT).as_posix() == "nbb/cli.py"
+            else text
+        )
+        assert "nelli-bio-bench" not in checked, (
+            f"stale 'nelli-bio-bench' reference in {path.relative_to(ROOT)}"
+        )

@@ -28,3 +28,5 @@ Include executable `run.sh`, optional offline `build.sh`, `tool.json`, and `NOTE
 ## Scoring
 
 Scorer `score.py` computes mean family AUC1 (fraction of same-family targets ranked before the first false positive, skipping self and same-accession hits). Timing includes index construction.
+
+For `mmseqs-1m-v2-1k`, the public original-source recipe reproduces the exact 1,000 released queries but samples one million targets in public sequence-digest order rather than the private-salted reference sample. Local scores on `mmseqs-1m-v2-1k` therefore approximate the official reference panel.

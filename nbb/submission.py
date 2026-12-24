@@ -744,6 +744,7 @@ def _report_panel(config: dict, test: dict) -> tuple[list[str], bool]:
             isinstance(scores, dict)
             and isinstance(excluded, list)
             and all(name in scores or name in excluded for name in intake)
+            and set(scores).isdisjoint(set(local) - set(intake))
         )
     ):
         return intake, False

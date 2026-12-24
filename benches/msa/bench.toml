@@ -88,10 +88,9 @@ public_notes = "Twelve private synthetic protein families with simulated indels.
 
 [datasets.prefab4]
 distribution = "internal"
-preparation = "staged"
 label = "PREFAB4"
 origin_label = "Published"
-release_history = "public_input_and_evaluator_parts"
+release_history = "no_pinned_release_rebuild_from_upstream"
 tier = "hard"
 parent_group = "prefab4"
 ranking_weight = 0.3
@@ -99,15 +98,18 @@ cap_s = 600
 mem_gb = 64
 items = true
 type = "aa"
+source_urls = ["https://drive5.com/bench/bench.tar.gz"]
+source_bytes = [21414017]
+source_sha256 = ["0728653fd132b96a019c189f92a3fb8829fbb5971d43884199af0fe1b1afa436"]
 citation = "Edgar RC (2010) Quality measures for protein alignment benchmarks. Nucleic Acids Research 38:2145-2153. doi:10.1093/nar/gkp1196. drive5 bench1.0/prefab4."
+license = "drive5 bench collection distributed by R. Edgar for benchmark use"
 public_notes = "1681 PREFAB4 protein families. TC and SP use the uppercase reference core and are averaged across families."
 
 [datasets.sabre]
 distribution = "internal"
-preparation = "staged"
 label = "SABRE"
 origin_label = "Published"
-release_history = "public_input_and_evaluator_parts"
+release_history = "no_pinned_release_rebuild_from_upstream"
 tier = "hard"
 parent_group = "sabre"
 ranking_weight = 0.3
@@ -115,15 +117,18 @@ cap_s = 600
 mem_gb = 64
 items = true
 type = "aa"
+source_urls = ["https://drive5.com/bench/bench.tar.gz"]
+source_bytes = [21414017]
+source_sha256 = ["0728653fd132b96a019c189f92a3fb8829fbb5971d43884199af0fe1b1afa436"]
 citation = "Edgar RC (2010) Quality measures for protein alignment benchmarks. Nucleic Acids Research 38:2145-2153. doi:10.1093/nar/gkp1196. drive5 bench1.0/sabre."
+license = "drive5 bench collection distributed by R. Edgar for benchmark use"
 public_notes = "423 SABRE protein families. TC and SP use the uppercase reference core and are averaged across families."
 
 [datasets.oxbench]
 distribution = "internal"
-preparation = "staged"
 label = "OXBench"
 origin_label = "Published"
-release_history = "public_input_and_evaluator_parts"
+release_history = "no_pinned_release_rebuild_from_upstream"
 tier = "medium"
 parent_group = "oxbench"
 ranking_weight = 0.2
@@ -131,7 +136,11 @@ cap_s = 600
 mem_gb = 64
 items = true
 type = "aa"
+source_urls = ["https://drive5.com/bench/bench.tar.gz"]
+source_bytes = [21414017]
+source_sha256 = ["0728653fd132b96a019c189f92a3fb8829fbb5971d43884199af0fe1b1afa436"]
 citation = "Edgar RC (2010) Quality measures for protein alignment benchmarks. Nucleic Acids Research 38:2145-2153. doi:10.1093/nar/gkp1196. drive5 bench1.0/ox."
+license = "drive5 bench collection distributed by R. Edgar for benchmark use"
 public_notes = "395 OXBench protein families. TC and SP use the uppercase reference core and are averaged across families."
 
 [tools]

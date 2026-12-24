@@ -1716,5 +1716,89 @@
       }
     },
     "dev_source": "ygob-conserved"
+  },
+  "msa": {
+    "workflow_files": {
+      "benches/msa/score.py": "d97770c1bfdaa8dd207e294941151bc3da3b27842c3e5b9bad81526910b3fd40",
+      "benches/msa/workflow/01_fetch_prepare.py": "101827f7c523ac5be5a473380e1669ef9bcc88ec72a0c4e10df0a599ad8346c9"
+    },
+    "datasets": {
+      "dev/mini": {
+        "source_urls": [
+          "https://drive5.com/bench/bench.tar.gz",
+          "https://bigest-icube.fr/balibase/BalibaseDownload/BAliBASE_R1-5.tar.gz"
+        ],
+        "source_bytes": [
+          21414017,
+          10874227
+        ],
+        "source_sha256": [
+          "0728653fd132b96a019c189f92a3fb8829fbb5971d43884199af0fe1b1afa436",
+          "5378cf4e2e0741f788a0175d4fcb78c54387102b243e8de16c5e2cafed928190"
+        ]
+      },
+      "balibase-rv11-rv12": {
+        "source_urls": [
+          "https://drive5.com/bench/bench.tar.gz",
+          "https://bigest-icube.fr/balibase/BalibaseDownload/BAliBASE_R1-5.tar.gz"
+        ],
+        "source_bytes": [
+          21414017,
+          10874227
+        ],
+        "source_sha256": [
+          "0728653fd132b96a019c189f92a3fb8829fbb5971d43884199af0fe1b1afa436",
+          "5378cf4e2e0741f788a0175d4fcb78c54387102b243e8de16c5e2cafed928190"
+        ]
+      },
+      "balibase-rv20-rv50": {
+        "source_urls": [
+          "https://drive5.com/bench/bench.tar.gz",
+          "https://bigest-icube.fr/balibase/BalibaseDownload/BAliBASE_R1-5.tar.gz"
+        ],
+        "source_bytes": [
+          21414017,
+          10874227
+        ],
+        "source_sha256": [
+          "0728653fd132b96a019c189f92a3fb8829fbb5971d43884199af0fe1b1afa436",
+          "5378cf4e2e0741f788a0175d4fcb78c54387102b243e8de16c5e2cafed928190"
+        ]
+      },
+      "prefab4": {
+        "source_urls": [
+          "https://drive5.com/bench/bench.tar.gz"
+        ],
+        "source_bytes": [
+          21414017
+        ],
+        "source_sha256": [
+          "0728653fd132b96a019c189f92a3fb8829fbb5971d43884199af0fe1b1afa436"
+        ]
+      },
+      "sabre": {
+        "source_urls": [
+          "https://drive5.com/bench/bench.tar.gz"
+        ],
+        "source_bytes": [
+          21414017
+        ],
+        "source_sha256": [
+          "0728653fd132b96a019c189f92a3fb8829fbb5971d43884199af0fe1b1afa436"
+        ]
+      },
+      "oxbench": {
+        "source_urls": [
+          "https://drive5.com/bench/bench.tar.gz"
+        ],
+        "source_bytes": [
+          21414017
+        ],
+        "source_sha256": [
+          "0728653fd132b96a019c189f92a3fb8829fbb5971d43884199af0fe1b1afa436"
+        ]
+      }
+    },
+    "dev_source": "balibase-rv11-rv12"
   }
 }

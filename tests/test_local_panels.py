@@ -113,6 +113,12 @@ def test_install_check_and_validation_agree(panel, tmp_path, monkeypatch) -> Non
     )
     descriptor = {"self_test": report}
     assert not submission._self_test_problems(descriptor, tool, config)
+    intake = selfscore.core_dataset_names(config, TIERS)
+    has_local_warning = any(
+        "Local report only" in note
+        for note in submission.warnings(descriptor, tool, bench)
+    )
+    assert has_local_warning == (names != intake)
     report["datasets"].pop(names[-1])
     problems = submission._self_test_problems(descriptor, tool, config)
     assert any(f"missing core dataset {names[-1]}" in msg for msg in problems)
@@ -155,6 +161,12 @@ def fixture_source(bench: str, recipe: dict, rows: dict, root: Path) -> None:
         truth = root / "private" / bench / name
         inputs.mkdir(parents=True)
         truth.mkdir(parents=True)
+        if bench == "msa":
+            (inputs / "f1").mkdir()
+            (truth / "f1").mkdir()
+            (inputs / "f1" / "in.fasta").write_text(">a\nACDE\n>b\nACDE\n")
+            (truth / "f1" / "ref.fasta").write_text(">a\nACDE\n>b\nACDE\n")
+            continue
         if bench == "genecalling":
             (inputs / "genome.fna").write_text(">fixture\n")
         else:
@@ -172,7 +184,9 @@ def fixture_source(bench: str, recipe: dict, rows: dict, root: Path) -> None:
             (truth / "truth.tsv").touch()
 
 
-@pytest.mark.parametrize("bench", ["genecalling", "readmapping", "variantcalling"])
+@pytest.mark.parametrize(
+    "bench", ["genecalling", "msa", "readmapping", "variantcalling"]
+)
 def test_install_verify_check_round_trip(bench, monkeypatch, tmp_path) -> None:
     """Test public install and verify without fetching upstream content."""
     panel = public_data.panels(bench)[0]
@@ -279,6 +293,61 @@ def test_submission_checker_reports_still_validate(panel, tmp_path) -> None:
     tool = tmp_path / "example"
     assert not submission._self_test_problems(descriptor, tool, config)
     assert not submission.warnings(descriptor, tool, panel.bench)
+
+
+def test_msa_panel_membership_and_intake_with_diagnostic(tmp_path) -> None:
+    """MSA exposes five local panels while intake accepts extra diagnostics."""
+    panel = public_data.panels("msa")[0]
+    assert panel.available == [
+        "balibase-rv11-rv12",
+        "balibase-rv20-rv50",
+        "prefab4",
+        "sabre",
+        "oxbench",
+    ]
+    intake = selfscore.core_dataset_names(panel.config, TIERS)
+    rows = [
+        {
+            "dataset": name,
+            "status": "ok",
+            "metric_key": "tc",
+            "metric": 0.6,
+            "wall": 1.0,
+            "peak_gb": 0.5,
+        }
+        for name in (*intake, "quantest2")
+    ]
+    tool = tmp_path / "align"
+    tool.mkdir()
+    (tool / "run.sh").write_text("#!/bin/sh\n")
+    report = selfscore.build_self_test(
+        panel.config,
+        tool,
+        "1c-1g@local",
+        rows,
+        nbb_commit=None,
+        data_manifests={},
+        enforced=False,
+        core_names=intake,
+    )
+    descriptor = {"self_test": report}
+    assert not submission._self_test_problems(descriptor, tool, panel.config)
+    assert not submission.warnings(descriptor, tool, "msa")
+
+
+def test_rebuild_rejects_unrecorded_existing_dataset_dir(tmp_path) -> None:
+    """A marked rebuild root refuses to overwrite an unrecorded dataset dir."""
+    panel = public_data.panels("msa")[0]
+    root = tmp_path / "msa"
+    marker = root / rebuild.MARKER
+    marker.parent.mkdir(parents=True)
+    rebuild.write_marker(marker, {})
+    stray = root / "processed" / "msa" / "sabre" / "keep.txt"
+    stray.parent.mkdir(parents=True)
+    stray.write_text("user data")
+    with pytest.raises(ValueError, match="unrecorded files"):
+        rebuild.rebuild_cases("msa", panel.recipe, {"sabre": panel.rows["sabre"]}, root)
+    assert stray.read_text() == "user data"
 
 
 def test_doctor_distinguishes_local_and_full_installations(

@@ -1,8 +1,8 @@
-id: https://nelli-bio-bench.newlineages.com/schema/execution-capability
+id: https://biocode-arena.com/schema/execution-capability
 name: execution_capability
 prefixes:
   linkml: https://w3id.org/linkml/
-  nbb: https://nelli-bio-bench.newlineages.com/schema/
+  nbb: https://biocode-arena.com/schema/
 default_prefix: nbb
 imports:
   - linkml:types

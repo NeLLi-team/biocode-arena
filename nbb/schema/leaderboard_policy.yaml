@@ -1,9 +1,9 @@
-id: https://nelli-bio-bench.newlineages.com/schema/leaderboard-policy
+id: https://biocode-arena.com/schema/leaderboard-policy
 name: leaderboard_policy
 description: Benchmark tier and resource-class policy for BioCode Arena.
 prefixes:
   linkml: https://w3id.org/linkml/
-  nbb: https://nelli-bio-bench.newlineages.com/schema/
+  nbb: https://biocode-arena.com/schema/
 default_prefix: nbb
 default_range: string
 imports:

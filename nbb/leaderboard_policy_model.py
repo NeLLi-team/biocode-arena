@@ -32,7 +32,7 @@ from pydantic import (
 )
 
 
-metamodel_version = "1.11.0"
+metamodel_version = "1.12.0"
 version = "None"
 
 
@@ -72,13 +72,13 @@ class LinkMLMeta(RootModel):
 linkml_meta = LinkMLMeta({'default_prefix': 'nbb',
      'default_range': 'string',
      'description': 'Benchmark tier and resource-class policy for BioCode Arena.',
-     'id': 'https://nelli-bio-bench.newlineages.com/schema/leaderboard-policy',
+     'id': 'https://biocode-arena.com/schema/leaderboard-policy',
      'imports': ['linkml:types'],
      'name': 'leaderboard_policy',
      'prefixes': {'linkml': {'prefix_prefix': 'linkml',
                              'prefix_reference': 'https://w3id.org/linkml/'},
                   'nbb': {'prefix_prefix': 'nbb',
-                          'prefix_reference': 'https://nelli-bio-bench.newlineages.com/schema/'}},
+                          'prefix_reference': 'https://biocode-arena.com/schema/'}},
      'source_file': 'nbb/schema/leaderboard_policy.yaml'} )
 
 
@@ -86,7 +86,7 @@ class LeaderboardPolicy(ConfiguredBaseModel):
     """
     The complete benchmark policy.
     """
-    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'from_schema': 'https://nelli-bio-bench.newlineages.com/schema/leaderboard-policy'})
+    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'from_schema': 'https://biocode-arena.com/schema/leaderboard-policy'})
 
     version: str = Field(default=..., description="""Policy version. Change it when the ranking rules change.""", json_schema_extra = { "linkml_meta": {'domain_of': ['LeaderboardPolicy']} })
     core_tiers: list[str] = Field(default=..., description="""Dataset tiers that count for ranking.""", min_length=1, json_schema_extra = { "linkml_meta": {'domain_of': ['LeaderboardPolicy']} })
@@ -97,7 +97,7 @@ class EvaluationSetting(ConfiguredBaseModel):
     """
     The resource class that new runs of one benchmark dataset must use.
     """
-    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'from_schema': 'https://nelli-bio-bench.newlineages.com/schema/leaderboard-policy'})
+    linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'from_schema': 'https://biocode-arena.com/schema/leaderboard-policy'})
 
     bench: str = Field(default=..., description="""Benchmark name.""", json_schema_extra = { "linkml_meta": {'domain_of': ['EvaluationSetting']} })
     dataset: str = Field(default=..., description="""Dataset id within the benchmark.""", json_schema_extra = { "linkml_meta": {'domain_of': ['EvaluationSetting']} })
