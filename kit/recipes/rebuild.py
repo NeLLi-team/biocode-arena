@@ -5,13 +5,16 @@ import argparse
 import fcntl
 import hashlib
 import json
+import logging
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Generator, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
+from types import ModuleType
 
 import tomllib
 
@@ -22,17 +25,27 @@ ROOT = RECIPES.parents[1]
 def workflow_path(name: str) -> Path:
     """Locate a workflow in the maintainer tree or the pinned release layout."""
     path = Path(name)
-    if path.parent == Path("benches/homology/workflow") and (
-        RECIPES / "homology_workflow" / path.name
-    ).is_file():
+    if (
+        path.parent == Path("benches/homology/workflow")
+        and (RECIPES / "homology_workflow" / path.name).is_file()
+    ):
         return RECIPES / "homology_workflow" / path.name
     return ROOT / path
 
 
-def digest(path: Path) -> str:
-    """Hash a file without loading the archive into memory."""
+def digest(
+    path: Path, hash_cache: dict[tuple[int, int, int, int], str] | None = None
+) -> str:
+    """Hash a file without loading the archive into memory, caching by inode."""
+    stat = path.stat()
+    key = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns)
+    if hash_cache is not None and key in hash_cache:
+        return hash_cache[key]
     with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        value = hashlib.file_digest(stream, "sha256").hexdigest()
+    if hash_cache is not None:
+        hash_cache[key] = value
+    return value
 
 
 def check_workflows(recipe: dict, stage: Path | None = None) -> bool:
@@ -54,7 +67,9 @@ def check_workflows(recipe: dict, stage: Path | None = None) -> bool:
     return valid
 
 
-def check_archives(rows: dict, data_root: Path) -> bool:
+def check_archives(
+    rows: dict, data_root: Path, *, required_suffixes: tuple[str, ...] = ()
+) -> bool:
     """Check each distinct archive pin once, including shared source files."""
     pins = dict.fromkeys(
         pin
@@ -68,7 +83,11 @@ def check_archives(rows: dict, data_root: Path) -> bool:
         name = url.rsplit("/", 1)[-1].split("?", 1)[0]
         path = data_root / "raw/downloads" / name
         if not path.exists():
-            status = "absent"
+            if required_suffixes and name.endswith(required_suffixes):
+                status = "MISSING"
+                valid = False
+            else:
+                status = "absent"
         elif (
             path.is_file() and path.stat().st_size == size and digest(path) == expected
         ):
@@ -144,7 +163,7 @@ def commands(bench: str, names: list[str]) -> Iterator[list[str]]:
         if "mmseqs-1m-v2-1k" in names:
             steps.append("mmseqs-1m-v2-1k")
         yield ["homology_public.py", "--datasets", *steps]
-    elif bench == "msa":
+    elif bench in {"assembly", "msa", "phylo"}:
         yield ["01_fetch_prepare.py", "--overwrite", "--datasets", *names]
     elif bench == "orthologs":
         yield ["01_fetch_prepare.py", "--datasets", *names]
@@ -167,18 +186,23 @@ ARCHIVED = {
 }
 
 
+def _hf_module() -> ModuleType:
+    """Import nbb.hf_data whether invoked as module or standalone script."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from nbb import hf_data  # noqa: PLC0415  # standalone script in the kit
+
+    return hf_data
+
+
 def archived_sources(rows: dict, root: Path) -> None:
-    """Prime the dedicated raw cache with explicitly archived recipe files."""
+    """Prime the dedicated raw cache with frozen upstream snapshots from HF."""
     for row in rows.values():
         for url, size, sha in zip(
             row["source_urls"], row["source_bytes"], row["source_sha256"], strict=True
         ):
             if sha in ARCHIVED:
-                if str(ROOT) not in sys.path:
-                    sys.path.insert(0, str(ROOT))
-                from nbb import bundle  # noqa: PLC0415  # standalone script in the kit
-
-                bundle.fetch_snapshot(root, url.rsplit("/", 1)[-1], size, sha)
+                _hf_module().fetch_raw_file(root, url.rsplit("/", 1)[-1], size, sha)
 
 
 def run_recipe(bench: str, recipe: dict, rows: dict, data_root: Path) -> None:
@@ -238,15 +262,29 @@ MARKER = Path(".nbb/public-rebuild.json")
 OPERATOR_KEYS = ("variantcalling/read-name.key", "homology/salt", "homology/salt-v2")
 
 
-def prepared_files(root: Path, bench: str, name: str) -> dict[str, str]:
+def prepared_files(
+    root: Path,
+    bench: str,
+    name: str,
+    *,
+    hash_cache: dict[tuple[int, int, int, int], str] | None = None,
+) -> dict[str, str]:
     """Fingerprint the prepared inputs and evaluator files of a completed case."""
     hashes = {}
+    proc = root / "processed" / bench / name
+    embedded_phylo_truth = bench == "phylo" and any(
+        (proc / rel).is_file() for rel in ("truth/true.nwk", "true.nwk")
+    )
     for role in ("processed", "private"):
         directory = root / role / bench / name
         files = sorted(path for path in directory.rglob("*") if path.is_file())
         if not files:
+            if role == "private" and embedded_phylo_truth:
+                continue
             raise ValueError(f"{bench}/{name}: no prepared files in {role}")
-        hashes.update((str(path.relative_to(root)), digest(path)) for path in files)
+        hashes.update(
+            (str(path.relative_to(root)), digest(path, hash_cache)) for path in files
+        )
     return hashes
 
 
@@ -294,7 +332,7 @@ def write_marker(marker: Path, cases: dict) -> None:
 
 
 @contextmanager
-def locked_destination(root: Path) -> Iterator[tuple[Path, dict]]:
+def locked_destination(root: Path) -> Generator[tuple[Path, dict]]:
     """Admit one writer at a time to a dedicated public rebuild installation."""
     # The directory lock serializes first-time admission, before .nbb exists.
     check_operator_overlap(root)
@@ -315,91 +353,224 @@ def locked_destination(root: Path) -> Iterator[tuple[Path, dict]]:
         os.close(fd)
 
 
-def rebuild_cases(bench: str, recipe: dict, rows: dict, root: Path) -> None:
-    """Rebuild requested cases and record every output the workflows refresh."""
-    with locked_destination(root) as (marker, cases):
-        names = set(rows)
-        if bench == "homology":
-            scope = {"dev/mini-v2", "scope40-v2-heldout"}
-            parent = {"mmseqs-sub-v2-1k", "mmseqs-full-v2-1k"}
-            child = "mmseqs-1m-v2-1k"
-            if names & scope:
-                names.update(scope)
-            if names & parent or child in names:
-                names.update(parent)
-                if (root / "processed/homology" / child).exists():
-                    names.add(child)
-        if bench == "variantcalling" and "dev/mini" in names:
-            names.add("chr20-hard")
-        rows = {
-            name: pins for name, pins in recipe["datasets"].items() if name in names
-        }
-        stage_definition(bench, recipe, rows)
-        for name in rows:
-            key = f"{bench}/{name}"
-            if key not in cases and any(
-                (root / role / bench / name).exists()
-                for role in ("processed", "private")
-            ):
-                raise ValueError(
-                    f"{key}: unrecorded files already exist in destination; "
-                    "inspect or use a fresh --data-root"
-                )
-            if cases.get(key) and prepared_files(root, bench, name) != cases[key]:
-                raise ValueError(
-                    f"{key}: prepared file digest mismatch; inspect or use a fresh"
-                    " --data-root to rebuild"
-                )
-        # An interrupted run must never leave a success claim for changed files.
-        cases.update((f"{bench}/{name}", None) for name in rows)
+def _expand_upstream_names(bench: str, rows: dict, root: Path) -> set[str]:
+    """Expand coupled upstream build prerequisites for one category."""
+    names = set(rows)
+    if bench == "homology":
+        scope = {"dev/mini-v2", "scope40-v2-heldout"}
+        parent = {"mmseqs-sub-v2-1k", "mmseqs-full-v2-1k"}
+        child = "mmseqs-1m-v2-1k"
+        if names & scope:
+            names.update(scope)
+        if names & parent or child in names:
+            names.update(parent)
+            if (root / "processed/homology" / child).exists():
+                names.add(child)
+    if bench == "variantcalling" and "dev/mini" in names:
+        names.add("chr20-hard")
+    return names
+
+
+def _check_existing_cases(
+    bench: str,
+    names: Sequence[str],
+    root: Path,
+    cases: dict,
+    hash_cache: dict[tuple[int, int, int, int], str],
+) -> None:
+    """Refuse to overwrite unrecorded or modified destination directories."""
+    for name in names:
+        key = f"{bench}/{name}"
+        if key not in cases and any(
+            (root / role / bench / name).exists() for role in ("processed", "private")
+        ):
+            raise ValueError(
+                f"{key}: unrecorded files already exist in destination; "
+                "inspect or use a fresh --data-root"
+            )
+        if (
+            cases.get(key)
+            and prepared_files(root, bench, name, hash_cache=hash_cache) != cases[key]
+        ):
+            raise ValueError(
+                f"{key}: prepared file digest mismatch; inspect or use a fresh"
+                " --data-root to rebuild"
+            )
+
+
+def _clear_interrupted_case(root: Path, bench: str, name: str) -> None:
+    """Remove partial files left by a previously interrupted install."""
+    for role in ("processed", "private"):
+        directory = root / role / bench / name
+        if directory.exists():
+            shutil.rmtree(directory)
+
+
+def _install_hf_only_cases(
+    bench: str,
+    hf_only: Sequence[str],
+    root: Path,
+    marker: Path,
+    cases: dict,
+    hash_cache: dict[tuple[int, int, int, int], str],
+) -> None:
+    """Install HF-only cases incrementally, preserving completed receipts."""
+    hf_data = _hf_module()
+    for name in hf_only:
+        key = f"{bench}/{name}"
+        expected = hf_data.expected_dataset_files(bench, name)
+        if cases.get(key):
+            if not expected or cases[key] == expected:
+                continue
+            raise ValueError(
+                f"{key}: recorded HF inventory differs from current manifest; "
+                "use a fresh --data-root"
+            )
+        if key in cases and cases[key] is None:
+            _clear_interrupted_case(root, bench, name)
+        cases[key] = None
         write_marker(marker, cases)
-        run_recipe(bench, recipe, rows, root)
-        for name in rows:
-            cases[f"{bench}/{name}"] = prepared_files(root, bench, name)
+        hf_data.install_datasets(bench, [name], root, hash_cache=hash_cache)
+        actual = prepared_files(root, bench, name, hash_cache=hash_cache)
+        if expected and actual != expected:
+            raise ValueError(f"{key}: installed HF inventory differs from manifest")
+        cases[key] = actual
+        write_marker(marker, cases)
+
+
+def rebuild_cases(
+    bench: str,
+    recipe: dict,
+    rows: dict,
+    root: Path,
+    *,
+    hf_names: Sequence[str] = (),
+) -> None:
+    """Install HF cases, rebuild upstream cases, and record every output."""
+    with locked_destination(root) as (marker, cases):
+        hash_cache: dict[tuple[int, int, int, int], str] = {}
+        names = _expand_upstream_names(bench, rows, root)
+        upstream_rows = (
+            {name: pins for name, pins in recipe["datasets"].items() if name in names}
+            if rows and recipe
+            else {}
+        )
+        if upstream_rows:
+            stage_definition(bench, recipe, upstream_rows)
+        all_names = list(dict.fromkeys([*hf_names, *upstream_rows]))
+        _check_existing_cases(bench, all_names, root, cases, hash_cache)
+        hf_only = [name for name in hf_names if name not in upstream_rows]
+        _install_hf_only_cases(bench, hf_only, root, marker, cases, hash_cache)
+        if not upstream_rows:
+            return
+        hybrid_hf = [name for name in hf_names if name in upstream_rows]
+        upstream_list = list(upstream_rows)
+        for name in upstream_list:
+            key = f"{bench}/{name}"
+            if key in cases and cases[key] is None:
+                _clear_interrupted_case(root, bench, name)
+        # An interrupted run must never leave a success claim for changed files.
+        cases.update((f"{bench}/{name}", None) for name in upstream_list)
+        write_marker(marker, cases)
+        if hybrid_hf:
+            _hf_module().install_datasets(bench, hybrid_hf, root, hash_cache=hash_cache)
+        run_recipe(bench, recipe, upstream_rows, root)
+        for name in upstream_list:
+            cases[f"{bench}/{name}"] = prepared_files(
+                root, bench, name, hash_cache=hash_cache
+            )
         write_marker(marker, cases)
 
 
 def selected_cases(
     recipes: dict, benches: Sequence[str], wanted: set[str]
-) -> Iterator[tuple[str, dict, dict]]:
-    """Resolve requested IDs within the selected public categories."""
-    if unknown := set(benches) - recipes.keys():
+) -> Iterator[tuple[str, dict, dict, list[str]]]:
+    """Resolve requested IDs across pinned upstream recipes and HF manifest."""
+    hf_data = _hf_module()
+    hf_by_bench = {
+        bench: hf_data.hf_cases_for(bench) for bench in dict.fromkeys(benches)
+    }
+    known_benches = set(recipes) | {
+        bench for bench, items in hf_by_bench.items() if items
+    }
+    if unknown := set(benches) - known_benches:
         raise ValueError(f"unknown benchmark(s): {', '.join(sorted(unknown))}")
-    known = {name for bench in benches for name in recipes[bench]["datasets"]}
+    known = {
+        name
+        for bench in benches
+        for name in (
+            *recipes.get(bench, {}).get("datasets", {}),
+            *hf_by_bench.get(bench, {}),
+        )
+    }
     if unknown := wanted - known:
         raise ValueError(f"unsupported dataset(s): {', '.join(sorted(unknown))}")
     for bench in dict.fromkeys(benches):
-        recipe = recipes[bench]
+        recipe = recipes.get(bench, {})
         rows = {
             name: pins
-            for name, pins in recipe["datasets"].items()
+            for name, pins in recipe.get("datasets", {}).items()
             if not wanted or name in wanted
         }
-        if rows:
-            yield bench, recipe, rows
+        hf_names = [
+            name for name in hf_by_bench.get(bench, {}) if not wanted or name in wanted
+        ]
+        if rows or hf_names:
+            yield bench, recipe, rows, hf_names
 
 
 def check_cases(
-    bench: str, recipe: dict, rows: dict, root: Path, *, require_prepared: bool
+    bench: str,
+    recipe: dict,
+    rows: dict,
+    root: Path,
+    *,
+    require_prepared: bool,
+    hf_names: Sequence[str] = (),
 ) -> bool:
-    """Verify the definition, workflows, cached downloads and prepared outputs."""
-    stage_definition(bench, recipe, rows)
-    valid = check_workflows(recipe)
-    valid &= check_archives(rows, root)
+    """Verify definitions, workflows, downloads, HF objects, and prepared outputs."""
+    valid = True
+    hash_cache: dict[tuple[int, int, int, int], str] = {}
+    if rows and recipe:
+        stage_definition(bench, recipe, rows)
+        valid &= check_workflows(recipe)
+        required_suffixes = (
+            (".zip",) if bench == "assembly" and require_prepared else ()
+        )
+        valid &= check_archives(rows, root, required_suffixes=required_suffixes)
+    hf_data = _hf_module()
+    if hf_names and require_prepared:
+        valid &= hf_data.verify_datasets(
+            bench, list(hf_names), root, hash_cache=hash_cache
+        )
     marker = root / MARKER
     cases = json.loads(marker.read_bytes())["cases"] if marker.is_file() else {}
-    for name in rows:
+    hf_only = set(hf_names) - set(rows)
+    for name in dict.fromkeys([*hf_names, *rows]):
         key = f"{bench}/{name}"
         if key not in cases and not require_prepared:
             continue
-        if not cases.get(key) or cases[key] != prepared_files(root, bench, name):
+        actual = prepared_files(root, bench, name, hash_cache=hash_cache)
+        if not cases.get(key) or cases[key] != actual:
             raise ValueError(f"{key}: prepared file digest mismatch or missing rebuild")
+        if name in hf_only and require_prepared:
+            expected = hf_data.expected_dataset_files(bench, name)
+            if expected and actual != expected:
+                raise ValueError(f"{key}: installed HF inventory differs from manifest")
     return valid
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """List recipes, check workflow and archive hashes, or run one recipe."""
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     recipes = json.loads((RECIPES / "public-rebuild-recipes.json").read_bytes())
+    hf_data = _hf_module()
+    hf_benches = {
+        bench
+        for bench in hf_data.load_manifest().get("datasets", {})
+        if hf_data.hf_cases_for(bench)
+    }
+    all_benches = sorted(set(recipes) | hf_benches)
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument(
@@ -412,7 +583,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="check selected categories (default: all)",
     )
     modes.add_argument(
-        "--run", choices=recipes, metavar="BENCH", help="fetch and prepare public cases"
+        "--run",
+        choices=all_benches,
+        metavar="BENCH",
+        help="fetch and prepare public cases",
     )
     parser.add_argument("--datasets", nargs="+", metavar="NAME")
     parser.add_argument("--data-root", type=Path)
@@ -428,7 +602,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.list:
         if args.datasets or args.data_root:
             parser.error("--datasets and --data-root apply to --check and --run")
-        listing = {bench: list(recipe["datasets"]) for bench, recipe in recipes.items()}
+        listing = {
+            bench: list(
+                dict.fromkeys(
+                    [
+                        *recipes.get(bench, {}).get("datasets", {}),
+                        *hf_data.hf_cases_for(bench),
+                    ]
+                )
+            )
+            for bench in all_benches
+        }
         print(
             json.dumps(listing, indent=2)
             if args.json
@@ -444,19 +628,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     data_root = (
         args.data_root or Path(os.environ.get("NBB_DATA") or ROOT / "data")
     ).resolve()
-    benches = [args.run] if args.run else args.check or list(recipes)
+    benches = [args.run] if args.run else args.check or all_benches
     try:
         selection = list(selected_cases(recipes, benches, set(args.datasets or ())))
     except ValueError as error:
         parser.error(str(error))
     valid = True
-    for bench, recipe, rows in selection:
+    for bench, recipe, rows, hf_names in selection:
         try:
             if args.run:
-                rebuild_cases(bench, recipe, rows, data_root)
+                rebuild_cases(bench, recipe, rows, data_root, hf_names=hf_names)
                 continue
             valid &= check_cases(
-                bench, recipe, rows, data_root, require_prepared=args.verify_prepared
+                bench,
+                recipe,
+                rows,
+                data_root,
+                require_prepared=args.verify_prepared,
+                hf_names=hf_names,
             )
         except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as error:
             parser.exit(2, f"rebuild: {error}\n")

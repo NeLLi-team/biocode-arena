@@ -202,6 +202,7 @@ parent_group = "pfam38"
 ranking_weight = 0.45
 cap_s = 7200
 mem_gb = 64
+license = "CC BY 4.0 (UniProt Swiss-Prot 2026_02 CC BY 4.0; Pfam 38.2 CC0 1.0)"
 public_notes = "Held-out benchmark of multi-domain proteins. Each positive target domain shares at most 25% identity with the query domain, and the positive target domains selected for one query share at most 50% identity with each other. It adds compositional-bias decoys and trap sequences. Truth lists every Pfam clan of each protein. Scored with the same E-value ordered AUC1 as the other datasets."
 
 [datasets.alisim-remote-evol]
@@ -214,6 +215,7 @@ parent_group = "alisim"
 ranking_weight = 0.05
 cap_s = 7200
 mem_gb = 32
+license = "CC BY 4.0"
 public_notes = "BioCode Arena generated 600 protein queries and 135,200 targets with IQ-TREE 3 AliSim. The simulation includes 2,600 superfamilies, proteins with domains from different families and compositionally biased sequences. The benchmark uses the original calibration panel. Family AUC1 measures recovery before the first false positive."
 
 [tools.diamond-fast]

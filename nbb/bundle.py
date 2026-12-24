@@ -401,30 +401,6 @@ def verify(manifest: dict, data_root: Path) -> list[str]:
         return _verify(manifest, root)
 
 
-def check_installation(
-    root: Path, bench: str, release: str, expected_digest: str
-) -> None:
-    """Check installed bytes against an independent release pin without writing."""
-    path = _destination(root, f".nbb/manifests/{release}.json")
-    if not path.is_file():
-        raise ValueError(f"missing {release} at {root}, run nbb data install {bench}")
-    if _digest(path) != expected_digest:
-        raise ValueError(f"{release} manifest checksum mismatch")
-    manifest = _manifest(json.loads(path.read_bytes()))
-    if manifest["bench"] != bench or manifest["bundle_id"] != release:
-        raise ValueError(f"wrong release for {bench}")
-    expected = set()
-    for entry in manifest["files"]:
-        file = _destination(root, entry["path"])
-        if not _matches(file, entry):
-            raise ValueError(f"missing or changed file {entry['path']}")
-        expected.add(file)
-    for role in ("processed", "private"):
-        for file in (root / role / bench).rglob("*"):
-            if file.is_symlink() or (file.is_file() and file not in expected):
-                raise ValueError(f"unexpected file {file.relative_to(root)}")
-
-
 def _retry_transfer(operation):
     """Retry interrupted transfers without bypassing checksum validation."""
     for attempt in range(3):
@@ -498,25 +474,6 @@ def fetch(
     root = data_root.resolve()
     with _bundle_lock(root, manifest["bench"]):
         return _install(catalog_source, catalog, root, cache_dir, download_workers)
-
-
-def fetch_snapshot(root: Path, name: str, size: int, sha256: str) -> None:
-    """Restore an archived public source only if it matches its original pin."""
-    target = _destination(root, f"raw/downloads/{_identifier(name)}")
-    entry = {"size": size, "sha256": sha256}
-    if target.exists():
-        if not _matches(target, entry):
-            raise ValueError(f"cached source checksum mismatch for {name}")
-        return
-    base = os.environ.get("NBB_DATA_URL", PREVIEW_URL).rstrip("/")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    print(f"Downloading pinned snapshot of {name}", flush=True)
-    with _atomic_output(target) as (temp, stream):
-        with _open(f"{base}/sources/{sha256}") as source:
-            stream.write(source.read(size + 1))
-        stream.flush()
-        if not _matches(temp, entry):
-            raise ValueError(f"source snapshot checksum mismatch for {name}")
 
 
 def _download_part(catalog_source: str, cache: Path, part: dict) -> None:

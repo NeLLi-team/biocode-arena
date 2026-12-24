@@ -2,7 +2,7 @@
 
 [Back to the quickstart](../README.md#quickstart) · [Category specifications](../README.md#choose-a-category)
 
-The public kit provides **39 of 70 ranked datasets**. The official leaderboard covers all 70. Download [leaderboard results](../README.md#download-results) separately to compare scores.
+The public kit provides **70 of 70 ranked datasets** across all nine categories, matching the full official leaderboard panel. Datasets come either from pinned original upstream sources or from commit-pinned reference files hosted on [DOEJGI/biocode-arena-reference](https://huggingface.co/datasets/DOEJGI/biocode-arena-reference) (downloaded directly over HTTPS with `curl` and verified by SHA-256; no Hugging Face client or account is required). Download [leaderboard results](../README.md#download-results) separately to compare scores.
 
 ## Check coverage before installing
 
@@ -11,25 +11,37 @@ pixi run --locked python -m nbb data list
 pixi run --locked python -m nbb data list msa
 ```
 
-The second command lists the available and missing dataset IDs for alignment. The original-source recipe builds five published panels (BAliBASE 3 RV11-12, BAliBASE 3 RV20-50, PREFAB4, SABRE and OXBench). The alignment leaderboard calls the omitted JGI case `jgi-easy-protein-indels-v1` (dataset ID `jgi-protein-indels-v1`).
+The second command prints the local development fixture, available ranked IDs, and pinned data sources for one category.
 
 | Category | Coverage and download |
 | --- | --- |
-| `assembly` | **2/9** · Prepared archive · 18.5 GB |
-| `binning` | **0/12** · Recipe pending |
-| `genecalling` | **4/6** · Original sources · 41.5 MB |
-| `homology` | **4/6** · Original sources · 5.5 GB |
-| `msa` | **5/6** · Original sources · 32.3 MB |
+| `assembly` | **9/9** · Upstream + HF · 140.2 GB |
+| `binning` | **12/12** · Hugging Face · 41.2 GB |
+| `genecalling` | **6/6** · Upstream + HF · 104.0 MB |
+| `homology` | **6/6** · Upstream + HF · 5.6 GB |
+| `msa` | **6/6** · Upstream + HF · 32.5 MB |
 | `orthologs` | **6/6** · Original sources · 1.3 GB |
-| `phylo` | **2/9** · Prepared archive · 110.4 MB |
+| `phylo` | **9/9** · Upstream + HF · 130.6 MB |
 | `readmapping` | **7/7** · Original sources · 876.2 MB |
 | `variantcalling` | **9/9** · Original sources · 24.0 GB |
 
-Transfer size excludes environments, unpacked files and temporary space. For local rebuilds, allow about 250 MB for alignment, 1 GB for gene calling, 5 GB for orthologs, 25 GB each for homology and read mapping, and 50 GB for variant calling. Read mapping and variant calling can take hours.
+Transfer sizes deduplicate shared reference and BAM files across datasets (using SHA-256 hardlinks inside each category root) and exclude Pixi environments, unpacked files and temporary space. On a filesystem that supports hardlinks, allow roughly:
+
+- `msa`: 300 MB
+- `phylo`: 600 MB
+- `genecalling`: 1 GB
+- `orthologs`: 5 GB
+- `homology`: 25 GB
+- `readmapping`: 25 GB
+- `variantcalling`: 50 GB
+- `binning`: 45 GB (about 60 GB without hardlinks)
+- `assembly`: 170 GB (about 200 GB without hardlinks; includes 16.8 GB of EBI reads and 123.4 GB of Hugging Face reads and references)
+
+`readmapping`, `variantcalling` and `assembly` downloads and local preparation can take hours on slower links. Downloads resume automatically if interrupted.
 
 ## Install one or more categories
 
-Run these commands from the kit root. Replace the category names in all three commands to change the selection. For variant calling, add `-e variantcalling-happy` to `pixi install`. Leave binning out until its recipe is available.
+Run these commands from the kit root. Replace the category names in all three commands to change the selection. For variant calling, add `-e variantcalling-happy` to `pixi install`. For `binning`, `nbb data install` uses the `default` environment; install `-e binning` to run `nbb doctor` and `nbb check`.
 
 ```bash
 pixi install --locked -e default -e agent-cpu -e msa -e orthologs
@@ -37,7 +49,7 @@ pixi run --locked python -m nbb data install msa orthologs --output data
 pixi run --locked python -m nbb data verify msa orthologs --output data
 ```
 
-Each category has its own directory under `data/`. For example, `data/msa/processed/msa/` contains the alignment inputs and `data/msa/private/msa/` holds the evaluator references. Give the tool only the inputs selected by the harness. Keep the entire `private/` directory out of the tool's reach. If upgrading `msa` from an earlier prepared-archive install, use a fresh `--output` directory or remove the old `data/msa` directory first.
+Each category has its own directory under `data/`. For example, `data/msa/processed/msa/` contains the alignment inputs and `data/msa/private/msa/` holds the evaluator references. Give the tool only the inputs selected by the harness. Keep the entire `private/` directory and `raw/` cache out of the tool's reach. If upgrading from an older prepared-archive install, pass a fresh `--output` directory or remove the old category directory first.
 
 Set `NBB_DATA` to the category root before running `doctor` or `check`. Set `NBB_AGENT_ENV` as shown in the [quickstart](../README.md#1-install-and-verify-the-data).
 
@@ -48,10 +60,18 @@ pixi run --locked python -m nbb doctor msa
 
 ## Interpret a local report
 
-For **gene calling, read mapping and variant calling**, use the local report for development. The submission checker expects different case IDs in these categories. For **alignment (`msa`)**, `nbb check --core` evaluates all five installed ranked datasets locally; pass `--datasets balibase-rv11-rv12,balibase-rv20-rv50` when generating a report for the current two-case submission checker. Local validation alone cannot establish that the submission checker will accept the report.
+`nbb check --core --report` evaluates the development fixture and every ranked dataset compatible with the tool's declared `execution_profiles`.
 
-For **homology (`mmseqs-1m-v2-1k`)**, the original-source rebuild uses the exact 1,000 released queries, but samples one million targets in public sequence-digest order instead of the private-salted reference sample. Treat local `mmseqs-1m-v2-1k` scores as approximate until an exact target membership list is published.
+- **`binning` (`12/12`) and `orthologs` (`6/6`):** `nbb check --core --report` matches the current submission checker directly.
+- **`assembly`, `homology`, `msa` and `phylo`:** `nbb check --core --report` evaluates the full ranked panel locally (`Local report only` warning). To generate a report matching the current submission checker's public subset, combine `--core --datasets ... --report`:
+  - `assembly`: `--datasets easy-short,easy-long`
+  - `homology`: `--datasets scope40-v2-heldout,mmseqs-1m-v2-1k,mmseqs-sub-v2-1k,mmseqs-full-v2-1k`
+  - `msa`: `--datasets balibase-rv11-rv12,balibase-rv20-rv50`
+  - `phylo`: `--datasets sate-1000M1,ft2-aa1250`
+- **`genecalling`, `readmapping` and `variantcalling`:** Use the full local panel (`6/6`, `7/7`, `9/9`) for development and local scoring; the current submission checker expects different validation fixtures (`Local report only`).
 
-`nbb check --core` runs the development example and the available ranked datasets compatible with the tool. Use `nbb data verify` before checking a tool. Review `self_test.datasets` and `self_test.configuration_exclusions` in the descriptor afterward.
+For **homology (`mmseqs-1m-v2-1k`)**, the original-source rebuild uses the exact 1,000 released queries, but samples one million targets in public sequence-digest order instead of the private-salted reference sample. Treat local `mmseqs-1m-v2-1k` and overall homology Quality scores as approximate until an exact target membership list is published.
 
-Only compare Quality against the leaderboard when all ranked IDs match. Use `nbb standings CATEGORY --top 1 --targets` without `--quality` to inspect the leader for an incomplete panel. A verified partial installation can still support development.
+For **assembly (`synthetic-500-*` and `synthetic-1000-*`)**, official evaluation uses 256 GiB to 480 GiB CPU memory classes. On hosts with less memory or without systemd cgroup v2 delegation, add `--unenforced` to `nbb check` for local testing.
+
+Use `nbb data verify` before checking a tool, and review `self_test.datasets` and `self_test.configuration_exclusions` in `biocode-arena.json` afterward. Local validation alone cannot establish official admission; the official run on the reference host determines leaderboard eligibility.

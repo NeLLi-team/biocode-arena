@@ -1800,5 +1800,345 @@
       }
     },
     "dev_source": "balibase-rv11-rv12"
+  },
+  "phylo": {
+    "workflow_files": {
+      "benches/phylo/workflow/01_fetch_prepare.py": "fa724ac8b09b41259026b9f7c343ce6ac21580911b35c9d8ae61e38fdb88a7ca",
+      "benches/phylo/workflow/martijn_fig11_ref.json": "bff8db83df6284d9baba4a218375916f2a19998d3b9d9c334c441acd73713208"
+    },
+    "datasets": {
+      "dev/mini": {
+        "source_urls": [
+          "https://data.gtdb.ecogenomic.org/releases/release232/232.0/ar53_r232.tree"
+        ],
+        "source_bytes": [
+          489374
+        ],
+        "source_sha256": [
+          "e55e24b4c3b0b62b45ff351ed0257ed6d7067c7e7c4aa25fff486efdfe00ef79"
+        ]
+      },
+      "ft2-aa1250": {
+        "source_urls": [
+          "https://microbesonline.org/fasttree/downloads/aa1250.tar.gz"
+        ],
+        "source_bytes": [
+          13467060
+        ],
+        "source_sha256": [
+          "daa07f60b547f3e7cda33c89519ce9aa110f43ad1b5ef95f67e4de6eeca21d80"
+        ]
+      },
+      "published-hard-empirical-phylogenies": {
+        "source_urls": [
+          "https://ndownloader.figshare.com/files/23855054#FocalAnalysis.zip",
+          "https://ndownloader.figshare.com/files/25398545#SpeciesTable.tsv",
+          "https://zenodo.org/api/records/4941440/files/alphaproteobacteria_mitochondria_stationarytrimmed.aln.gz/content#alphaproteobacteria_mitochondria_stationarytrimmed.aln.gz",
+          "https://data.bris.ac.uk/datasets/tjfgfs0kmr532t2gvqpcdbmto/Methods/building_the_species_tree/concatenate_loci_for_species_tree/concatenation.phy",
+          "https://data.bris.ac.uk/datasets/tjfgfs0kmr532t2gvqpcdbmto/Methods/building_the_species_tree/time_resolved_species_tree/calibrated_tree_readable.nwk"
+        ],
+        "source_bytes": [
+          2270296,
+          37545,
+          102749,
+          3848168,
+          13110
+        ],
+        "source_sha256": [
+          "1bd429d7a7cdd4405ea4962d9fb3e4d7bbd19b3865c2354bf5d6aa95ebfd0d94",
+          "1da136f58dad84ccb68b4e1cc5f14f08947ca6d7c7971c2c771a7c221eea000b",
+          "7cb3a467a413fc93b24d89a34d3c9cb5bb57861879cac3e8235bcbfe4978a137",
+          "445e902705d4175979acc282d0896568297d5760c242e7684a62946c10630f29",
+          "1a5a9f0bf42ef675026a99052e7d0f541061f08f76047826c9f677406369502a"
+        ]
+      }
+    }
+  },
+  "assembly": {
+    "workflow_files": {
+      "benches/assembly/workflow/01_fetch_prepare.py": "483500e69ab0c0f3311652a21d18dfb59c94f409a3c2982aa15da5025f4eda64"
+    },
+    "dev_source": "easy-short",
+    "datasets": {
+      "dev/mini": {
+        "source_urls": [
+          "https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR298/003/ERR2984773/ERR2984773_1.fastq.gz",
+          "https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR298/003/ERR2984773/ERR2984773_2.fastq.gz",
+          "https://s3.amazonaws.com/zymo-files/BioPool/ZymoBIOMICS.STD.refseq.v2.zip"
+        ],
+        "source_bytes": [
+          927693096,
+          1028981403,
+          21464466
+        ],
+        "source_sha256": [
+          "918f6ca4abd20c40ea3f9dd78ef3846aeb38033fdde2d506aae3b101936aab1e",
+          "b2dde973749c2b3a4b0bec0d70aec590e6559e660b5572e6f79bc643d86f7ce9",
+          "a66d2085982647d8891d36059a7c996c85aee4eb79b8786071f3e3b87a787566"
+        ]
+      },
+      "easy-short": {
+        "source_urls": [
+          "https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR298/003/ERR2984773/ERR2984773_1.fastq.gz",
+          "https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR298/003/ERR2984773/ERR2984773_2.fastq.gz",
+          "https://s3.amazonaws.com/zymo-files/BioPool/ZymoBIOMICS.STD.refseq.v2.zip"
+        ],
+        "source_bytes": [
+          927693096,
+          1028981403,
+          21464466
+        ],
+        "source_sha256": [
+          "918f6ca4abd20c40ea3f9dd78ef3846aeb38033fdde2d506aae3b101936aab1e",
+          "b2dde973749c2b3a4b0bec0d70aec590e6559e660b5572e6f79bc643d86f7ce9",
+          "a66d2085982647d8891d36059a7c996c85aee4eb79b8786071f3e3b87a787566"
+        ]
+      },
+      "easy-long": {
+        "source_urls": [
+          "https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR142/024/ERR14294024/ERR14294024.fastq.gz",
+          "https://s3.amazonaws.com/zymo-files/BioPool/D6322.refseq.zip"
+        ],
+        "source_bytes": [
+          14810441890,
+          12251864
+        ],
+        "source_sha256": [
+          "cbd091e5a31e4187700996001946e023b6575ece0a7759b22ffa951b4b6d1568",
+          "d5191835caf7dac23d65c53f09cb1522c947ceddcca8a1d9b47b4276f3cb7182"
+        ]
+      },
+      "medium-short": {
+        "source_urls": [
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/009/045/GCF_000009045.1_ASM904v1/GCF_000009045.1_ASM904v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/945/GCF_000006945.2_ASM694v2/GCF_000006945.2_ASM694v2_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/765/GCF_000006765.1_ASM676v1/GCF_000006765.1_ASM676v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/013/425/GCF_000013425.1_ASM1342v1/GCF_000013425.1_ASM1342v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/009/085/GCF_000009085.1_ASM908v1/GCF_000009085.1_ASM908v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/008/725/GCF_000008725.1_ASM872v1/GCF_000008725.1_ASM872v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/005/845/GCF_000005845.2_ASM584v2/GCF_000005845.2_ASM584v2_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/195/955/GCF_000195955.2_ASM19595v2/GCF_000195955.2_ASM19595v2_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/069/025/GCF_000069025.1_ASM6902v1/GCF_000069025.1_ASM6902v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/026/045/GCF_000026045.1_ASM2604v1/GCF_000026045.1_ASM2604v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/014/045/GCF_000014045.1_ASM1404v1/GCF_000014045.1_ASM1404v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/008/805/GCF_000008805.1_ASM880v1/GCF_000008805.1_ASM880v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/745/GCF_000006745.1_ASM674v1/GCF_000006745.1_ASM674v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/885/GCF_000006885.1_ASM688v1/GCF_000006885.1_ASM688v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/009/725/GCF_000009725.1_ASM972v1/GCF_000009725.1_ASM972v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/905/GCF_000006905.1_ASM690v1/GCF_000006905.1_ASM690v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/007/385/GCF_000007385.1_ASM738v1/GCF_000007385.1_ASM738v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/011/465/GCF_000011465.1_ASM1146v1/GCF_000011465.1_ASM1146v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/011/985/GCF_000011985.1_ASM1198v1/GCF_000011985.1_ASM1198v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/203/835/GCF_000203835.1_ASM20383v1/GCF_000203835.1_ASM20383v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/012/285/GCF_000012285.1_ASM1228v1/GCF_000012285.1_ASM1228v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/007/305/GCF_000007305.1_ASM730v1/GCF_000007305.1_ASM730v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/805/GCF_000006805.1_ASM680v1/GCF_000006805.1_ASM680v1_genomic.fna.gz"
+        ],
+        "source_bytes": [
+          1248396,
+          1471540,
+          1787220,
+          820675,
+          465720,
+          310132,
+          1379902,
+          1277508,
+          764520,
+          797411,
+          1277449,
+          648695,
+          1197003,
+          635909,
+          1169667,
+          1147292,
+          1406885,
+          479636,
+          582484,
+          2532350,
+          658011,
+          564356,
+          736016
+        ],
+        "source_sha256": [
+          "1a9e4f66533db783e9ecb6727355993a16a00ef36fa512dcac2de39eff1ae8c5",
+          "2996f647c223d4c5b3e0f1a0940025614b39cad5c0c1a00b73f264e3b718d59a",
+          "9433cb94b3f21fa40e94d0d9454996fcca39da1d49074b9b22b6a459e63ca510",
+          "f30fbb37ecacc1c6baca951ada10065a39a29e019c81f664a5d1fca3d8818adb",
+          "1a0c7e733310de29a6c715cf5e6825727f9ba3c9718b504cd5f5af03591599d9",
+          "da84d64ea7c903b48cc593637bb90c55a1f2103e3cd94805d0efe382a624e2bd",
+          "a96d3cfa58c88d477013c768f90a11d2386d42a70d566abfb6d9013dcbd24255",
+          "35911742cea55cd556d54948f56e3efa757e40d44e18ebc8742cacc59b2a976e",
+          "787934244c3cdbf8eaab4bed09becfd179af1a11d598ec729ab6b130a08ec777",
+          "0af016d2c093f1c3d35139c8fa65940a65d31262523330f5a102948cdd7b363d",
+          "ffb17f68804f7291378fe14f633f1bb6782cf19aa53006c33f055bfa444b56ba",
+          "5e5a6ff7a4a84df95a3040a1865652f7eb47b02b8dfc7d9f55b76200d168b557",
+          "af3fae8d13c2c39d71bccc0a21902f5579ed0a9fc7c6b1e526dd0b83f555f168",
+          "ba7ba0aa1ebe0752b83cf8d806ec497138dd2fc8020e2e0130dc4efea6e307d7",
+          "cfaccf8f61d32314e91d1c6258ecc266f3d458d6dae21c15d2c9b736a0502577",
+          "fc60acfa588ccac363ae8d88b2aec905085f8c48ae56e15cbc692c70e34dfe5d",
+          "377d37e308feffe39e392f967f9a6678f0f094d025db1c7f33e631b6214e6da4",
+          "cb890a52cb727417d8af4777b5cc3304c5c72c759297aa7f803d2d8e3e8ff998",
+          "668878044c95dfc8be3d3660a0693b70dab33795bbd82af9a004adb0a7dac56a",
+          "a4fe6af87988f85040c3cda3695828b7bc6b306eada9f0177971c2a61540b97c",
+          "c75b8836314e27a0c120a4a2de441d10dbd3a794ba4f2606961deae8512dc13d",
+          "928d74278a55b0a516b93a6d26659ab4695888d89b9cae34633dd7db0ce44e29",
+          "1d6bae050756c5dc1820a8fc58d0e11091fbb8e4f91999498752d4775fec3f12"
+        ]
+      },
+      "medium-ont": {
+        "source_urls": [
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/009/045/GCF_000009045.1_ASM904v1/GCF_000009045.1_ASM904v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/945/GCF_000006945.2_ASM694v2/GCF_000006945.2_ASM694v2_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/765/GCF_000006765.1_ASM676v1/GCF_000006765.1_ASM676v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/013/425/GCF_000013425.1_ASM1342v1/GCF_000013425.1_ASM1342v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/009/085/GCF_000009085.1_ASM908v1/GCF_000009085.1_ASM908v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/008/725/GCF_000008725.1_ASM872v1/GCF_000008725.1_ASM872v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/005/845/GCF_000005845.2_ASM584v2/GCF_000005845.2_ASM584v2_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/195/955/GCF_000195955.2_ASM19595v2/GCF_000195955.2_ASM19595v2_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/069/025/GCF_000069025.1_ASM6902v1/GCF_000069025.1_ASM6902v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/026/045/GCF_000026045.1_ASM2604v1/GCF_000026045.1_ASM2604v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/014/045/GCF_000014045.1_ASM1404v1/GCF_000014045.1_ASM1404v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/008/805/GCF_000008805.1_ASM880v1/GCF_000008805.1_ASM880v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/745/GCF_000006745.1_ASM674v1/GCF_000006745.1_ASM674v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/885/GCF_000006885.1_ASM688v1/GCF_000006885.1_ASM688v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/009/725/GCF_000009725.1_ASM972v1/GCF_000009725.1_ASM972v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/905/GCF_000006905.1_ASM690v1/GCF_000006905.1_ASM690v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/007/385/GCF_000007385.1_ASM738v1/GCF_000007385.1_ASM738v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/011/465/GCF_000011465.1_ASM1146v1/GCF_000011465.1_ASM1146v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/011/985/GCF_000011985.1_ASM1198v1/GCF_000011985.1_ASM1198v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/203/835/GCF_000203835.1_ASM20383v1/GCF_000203835.1_ASM20383v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/012/285/GCF_000012285.1_ASM1228v1/GCF_000012285.1_ASM1228v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/007/305/GCF_000007305.1_ASM730v1/GCF_000007305.1_ASM730v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/805/GCF_000006805.1_ASM680v1/GCF_000006805.1_ASM680v1_genomic.fna.gz"
+        ],
+        "source_bytes": [
+          1248396,
+          1471540,
+          1787220,
+          820675,
+          465720,
+          310132,
+          1379902,
+          1277508,
+          764520,
+          797411,
+          1277449,
+          648695,
+          1197003,
+          635909,
+          1169667,
+          1147292,
+          1406885,
+          479636,
+          582484,
+          2532350,
+          658011,
+          564356,
+          736016
+        ],
+        "source_sha256": [
+          "1a9e4f66533db783e9ecb6727355993a16a00ef36fa512dcac2de39eff1ae8c5",
+          "2996f647c223d4c5b3e0f1a0940025614b39cad5c0c1a00b73f264e3b718d59a",
+          "9433cb94b3f21fa40e94d0d9454996fcca39da1d49074b9b22b6a459e63ca510",
+          "f30fbb37ecacc1c6baca951ada10065a39a29e019c81f664a5d1fca3d8818adb",
+          "1a0c7e733310de29a6c715cf5e6825727f9ba3c9718b504cd5f5af03591599d9",
+          "da84d64ea7c903b48cc593637bb90c55a1f2103e3cd94805d0efe382a624e2bd",
+          "a96d3cfa58c88d477013c768f90a11d2386d42a70d566abfb6d9013dcbd24255",
+          "35911742cea55cd556d54948f56e3efa757e40d44e18ebc8742cacc59b2a976e",
+          "787934244c3cdbf8eaab4bed09becfd179af1a11d598ec729ab6b130a08ec777",
+          "0af016d2c093f1c3d35139c8fa65940a65d31262523330f5a102948cdd7b363d",
+          "ffb17f68804f7291378fe14f633f1bb6782cf19aa53006c33f055bfa444b56ba",
+          "5e5a6ff7a4a84df95a3040a1865652f7eb47b02b8dfc7d9f55b76200d168b557",
+          "af3fae8d13c2c39d71bccc0a21902f5579ed0a9fc7c6b1e526dd0b83f555f168",
+          "ba7ba0aa1ebe0752b83cf8d806ec497138dd2fc8020e2e0130dc4efea6e307d7",
+          "cfaccf8f61d32314e91d1c6258ecc266f3d458d6dae21c15d2c9b736a0502577",
+          "fc60acfa588ccac363ae8d88b2aec905085f8c48ae56e15cbc692c70e34dfe5d",
+          "377d37e308feffe39e392f967f9a6678f0f094d025db1c7f33e631b6214e6da4",
+          "cb890a52cb727417d8af4777b5cc3304c5c72c759297aa7f803d2d8e3e8ff998",
+          "668878044c95dfc8be3d3660a0693b70dab33795bbd82af9a004adb0a7dac56a",
+          "a4fe6af87988f85040c3cda3695828b7bc6b306eada9f0177971c2a61540b97c",
+          "c75b8836314e27a0c120a4a2de441d10dbd3a794ba4f2606961deae8512dc13d",
+          "928d74278a55b0a516b93a6d26659ab4695888d89b9cae34633dd7db0ce44e29",
+          "1d6bae050756c5dc1820a8fc58d0e11091fbb8e4f91999498752d4775fec3f12"
+        ]
+      },
+      "medium-hifi": {
+        "source_urls": [
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/009/045/GCF_000009045.1_ASM904v1/GCF_000009045.1_ASM904v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/945/GCF_000006945.2_ASM694v2/GCF_000006945.2_ASM694v2_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/765/GCF_000006765.1_ASM676v1/GCF_000006765.1_ASM676v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/013/425/GCF_000013425.1_ASM1342v1/GCF_000013425.1_ASM1342v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/009/085/GCF_000009085.1_ASM908v1/GCF_000009085.1_ASM908v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/008/725/GCF_000008725.1_ASM872v1/GCF_000008725.1_ASM872v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/005/845/GCF_000005845.2_ASM584v2/GCF_000005845.2_ASM584v2_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/195/955/GCF_000195955.2_ASM19595v2/GCF_000195955.2_ASM19595v2_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/069/025/GCF_000069025.1_ASM6902v1/GCF_000069025.1_ASM6902v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/026/045/GCF_000026045.1_ASM2604v1/GCF_000026045.1_ASM2604v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/014/045/GCF_000014045.1_ASM1404v1/GCF_000014045.1_ASM1404v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/008/805/GCF_000008805.1_ASM880v1/GCF_000008805.1_ASM880v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/745/GCF_000006745.1_ASM674v1/GCF_000006745.1_ASM674v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/885/GCF_000006885.1_ASM688v1/GCF_000006885.1_ASM688v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/009/725/GCF_000009725.1_ASM972v1/GCF_000009725.1_ASM972v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/905/GCF_000006905.1_ASM690v1/GCF_000006905.1_ASM690v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/007/385/GCF_000007385.1_ASM738v1/GCF_000007385.1_ASM738v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/011/465/GCF_000011465.1_ASM1146v1/GCF_000011465.1_ASM1146v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/011/985/GCF_000011985.1_ASM1198v1/GCF_000011985.1_ASM1198v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/203/835/GCF_000203835.1_ASM20383v1/GCF_000203835.1_ASM20383v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/012/285/GCF_000012285.1_ASM1228v1/GCF_000012285.1_ASM1228v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/007/305/GCF_000007305.1_ASM730v1/GCF_000007305.1_ASM730v1_genomic.fna.gz",
+          "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/805/GCF_000006805.1_ASM680v1/GCF_000006805.1_ASM680v1_genomic.fna.gz"
+        ],
+        "source_bytes": [
+          1248396,
+          1471540,
+          1787220,
+          820675,
+          465720,
+          310132,
+          1379902,
+          1277508,
+          764520,
+          797411,
+          1277449,
+          648695,
+          1197003,
+          635909,
+          1169667,
+          1147292,
+          1406885,
+          479636,
+          582484,
+          2532350,
+          658011,
+          564356,
+          736016
+        ],
+        "source_sha256": [
+          "1a9e4f66533db783e9ecb6727355993a16a00ef36fa512dcac2de39eff1ae8c5",
+          "2996f647c223d4c5b3e0f1a0940025614b39cad5c0c1a00b73f264e3b718d59a",
+          "9433cb94b3f21fa40e94d0d9454996fcca39da1d49074b9b22b6a459e63ca510",
+          "f30fbb37ecacc1c6baca951ada10065a39a29e019c81f664a5d1fca3d8818adb",
+          "1a0c7e733310de29a6c715cf5e6825727f9ba3c9718b504cd5f5af03591599d9",
+          "da84d64ea7c903b48cc593637bb90c55a1f2103e3cd94805d0efe382a624e2bd",
+          "a96d3cfa58c88d477013c768f90a11d2386d42a70d566abfb6d9013dcbd24255",
+          "35911742cea55cd556d54948f56e3efa757e40d44e18ebc8742cacc59b2a976e",
+          "787934244c3cdbf8eaab4bed09becfd179af1a11d598ec729ab6b130a08ec777",
+          "0af016d2c093f1c3d35139c8fa65940a65d31262523330f5a102948cdd7b363d",
+          "ffb17f68804f7291378fe14f633f1bb6782cf19aa53006c33f055bfa444b56ba",
+          "5e5a6ff7a4a84df95a3040a1865652f7eb47b02b8dfc7d9f55b76200d168b557",
+          "af3fae8d13c2c39d71bccc0a21902f5579ed0a9fc7c6b1e526dd0b83f555f168",
+          "ba7ba0aa1ebe0752b83cf8d806ec497138dd2fc8020e2e0130dc4efea6e307d7",
+          "cfaccf8f61d32314e91d1c6258ecc266f3d458d6dae21c15d2c9b736a0502577",
+          "fc60acfa588ccac363ae8d88b2aec905085f8c48ae56e15cbc692c70e34dfe5d",
+          "377d37e308feffe39e392f967f9a6678f0f094d025db1c7f33e631b6214e6da4",
+          "cb890a52cb727417d8af4777b5cc3304c5c72c759297aa7f803d2d8e3e8ff998",
+          "668878044c95dfc8be3d3660a0693b70dab33795bbd82af9a004adb0a7dac56a",
+          "a4fe6af87988f85040c3cda3695828b7bc6b306eada9f0177971c2a61540b97c",
+          "c75b8836314e27a0c120a4a2de441d10dbd3a794ba4f2606961deae8512dc13d",
+          "928d74278a55b0a516b93a6d26659ab4695888d89b9cae34633dd7db0ce44e29",
+          "1d6bae050756c5dc1820a8fc58d0e11091fbb8e4f91999498752d4775fec3f12"
+        ]
+      }
+    }
   }
 }

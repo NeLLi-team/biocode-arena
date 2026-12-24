@@ -8,8 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from benches.assembly import sparse_index
 from kit.recipes import rebuild
-from nbb import cli, public_data, runner, selfscore, submission
+from nbb import cli, distribution, hf_data, public_data, runner, selfscore, submission
 from nbb.paths import ROOT
 
 PANELS = public_data.panels(None)
@@ -49,7 +50,7 @@ def make_install(panel: public_data.Panel, root: Path) -> None:
         answers = root / "private" / panel.bench / name
         answers.mkdir(parents=True)
         (answers / "test").write_text("fixture")
-        if panel.recipe:
+        if panel.recipe or panel.hf_selected:
             cases[f"{panel.bench}/{name}"] = rebuild.prepared_files(
                 root, panel.bench, name
             )
@@ -77,7 +78,9 @@ def test_install_check_and_validation_agree(panel, tmp_path, monkeypatch) -> Non
     names = cli._core_names(bench, config)
     assert names == panel.available
     assert set(cli._policy_core_classes(bench, names)) == set(names)
-    assert selfscore.public_matches_official(config, TIERS) == (names == panel.ranked)
+    assert selfscore.public_matches_official(config, TIERS) == (
+        names == panel.ranked and bench != "homology"
+    )
     selected = runner.select_datasets(
         argparse.Namespace(bench=bench, datasets=",".join(names)), config
     )
@@ -133,8 +136,10 @@ def test_local_cases_require_a_completed_rebuild(tmp_path, monkeypatch) -> None:
     rebuild.write_marker(tmp_path / rebuild.MARKER, {})
     with pytest.raises(ValueError, match="rebuild"):
         cli._core_names(panel.bench, panel.config)
-    with pytest.raises(ValueError, match="available"):
+    with pytest.raises(ValueError, match="rebuild"):
         cli._core_names(panel.bench, panel.config, "soil-metag-long")
+    with pytest.raises(ValueError, match="available"):
+        cli._core_names(panel.bench, panel.config, "code4")
 
 
 def test_quickstart_creates_descriptor(tmp_path) -> None:
@@ -159,13 +164,27 @@ def fixture_source(bench: str, recipe: dict, rows: dict, root: Path) -> None:
     for name in rows:
         inputs = root / "processed" / bench / name
         truth = root / "private" / bench / name
-        inputs.mkdir(parents=True)
-        truth.mkdir(parents=True)
+        inputs.mkdir(parents=True, exist_ok=True)
+        truth.mkdir(parents=True, exist_ok=True)
         if bench == "msa":
-            (inputs / "f1").mkdir()
-            (truth / "f1").mkdir()
+            (inputs / "f1").mkdir(exist_ok=True)
+            (truth / "f1").mkdir(exist_ok=True)
             (inputs / "f1" / "in.fasta").write_text(">a\nACDE\n>b\nACDE\n")
             (truth / "f1" / "ref.fasta").write_text(">a\nACDE\n>b\nACDE\n")
+            continue
+        if bench == "phylo":
+            if name == "published-hard-empirical-phylogenies":
+                (inputs / "empirical-coleman").mkdir(exist_ok=True)
+                (truth / "empirical-coleman").mkdir(exist_ok=True)
+                (inputs / "empirical-coleman" / "msa.fasta").write_text(">T1\nAC\n")
+                (truth / "empirical-coleman" / "true.nwk").write_text("(T1,T2);\n")
+                (truth / "empirical-coleman" / "critical-groups.json").write_text(
+                    "{}\n"
+                )
+            else:
+                (inputs / "msa.fasta").write_text(">T1\nAC\n")
+                (inputs / "truth").mkdir(exist_ok=True)
+                (inputs / "truth" / "true.nwk").write_text("(T1,T2);\n")
             continue
         if bench == "genecalling":
             (inputs / "genome.fna").write_text(">fixture\n")
@@ -184,8 +203,52 @@ def fixture_source(bench: str, recipe: dict, rows: dict, root: Path) -> None:
             (truth / "truth.tsv").touch()
 
 
+def fixture_hf_install(
+    bench: str,
+    names: list[str],
+    root: Path,
+    *,
+    manifest: dict | None = None,
+    hash_cache: dict | None = None,
+) -> dict[str, dict[str, str]]:
+    """Stand in for Hugging Face downloads with tiny valid layout fixtures."""
+    _ = manifest, hash_cache
+    for name in names:
+        inputs = root / "processed" / bench / name
+        truth = root / "private" / bench / name
+        inputs.mkdir(parents=True, exist_ok=True)
+        truth.mkdir(parents=True, exist_ok=True)
+        if bench == "msa":
+            (inputs / "f1").mkdir(exist_ok=True)
+            (truth / "f1").mkdir(exist_ok=True)
+            (inputs / "f1" / "in.fasta").write_text(">a\nACDE\n>b\nACDE\n")
+            (truth / "f1" / "ref.fasta").write_text(">a\nACDE\n>b\nACDE\n")
+        elif bench == "genecalling":
+            (inputs / "genome.fna").write_text(">fixture\n")
+            (truth / "truth.tsv").touch()
+        elif bench == "phylo":
+            (inputs / "msa.fasta").write_text(">T1\nAC\n")
+            if name.startswith("jgi-"):
+                (truth / "true.nwk").write_text("(T1,T2);\n")
+                (truth / "focal.json").write_text("{}\n")
+                if name in {"jgi-medium-missing", "jgi-hard-supermatrix"}:
+                    (inputs / "loci.tsv").write_text("locus\tstart\tend\nl1\t1\t2\n")
+            else:
+                (inputs / "truth").mkdir(exist_ok=True)
+                (inputs / "truth" / "true.nwk").write_text("(T1,T2);\n")
+        elif bench == "binning":
+            (inputs / "contigs.fna").write_text(">c1\nACGT\n")
+            (inputs / "depth.tsv").write_text("contigName\tcontigLen\nc1\t4\n")
+            (inputs / "bam").mkdir(exist_ok=True)
+            (inputs / "bam" / "s01.bam").write_bytes(gzip.compress(b"BAM\x01"))
+            (inputs / "bam" / "s01.bam.bai").write_bytes(b"BAI\x01")
+            (inputs / "bams").write_text("bam/s01.bam\n")
+            (truth / "truth.tsv").write_text("contig\tgenome\n")
+    return {}
+
+
 @pytest.mark.parametrize(
-    "bench", ["genecalling", "msa", "readmapping", "variantcalling"]
+    "bench", ["genecalling", "msa", "phylo", "readmapping", "variantcalling"]
 )
 def test_install_verify_check_round_trip(bench, monkeypatch, tmp_path) -> None:
     """Test public install and verify without fetching upstream content."""
@@ -194,6 +257,9 @@ def test_install_verify_check_round_trip(bench, monkeypatch, tmp_path) -> None:
     monkeypatch.setenv("NBB_DATA", str(root))
     monkeypatch.delenv("NBB_INTERNAL_DATA", raising=False)
     monkeypatch.setattr(rebuild, "run_recipe", fixture_source)
+    monkeypatch.setattr(hf_data, "install_datasets", fixture_hf_install)
+    monkeypatch.setattr(hf_data, "verify_datasets", lambda *_args, **_kw: True)
+    monkeypatch.setattr(hf_data, "expected_dataset_files", lambda *_args, **_kw: {})
 
     def local_recipe(command, *, cwd, check):
         """Run the rebuild entry point in process to isolate the source fixture."""
@@ -205,14 +271,16 @@ def test_install_verify_check_round_trip(bench, monkeypatch, tmp_path) -> None:
         ]
         assert requested == panel.cases
         assert command[-1] == str(root)
-        rebuild.rebuild_cases(bench, panel.recipe, panel.rows, root)
+        rebuild.rebuild_cases(
+            bench, panel.recipe, panel.rows, root, hf_names=panel.hf_selected
+        )
 
     with monkeypatch.context() as context:
         context.setattr(public_data.subprocess, "run", local_recipe)
         assert (
             public_data.run(
                 argparse.Namespace(
-                    action="install", categories=[bench], output=tmp_path, source=None
+                    action="install", categories=[bench], output=tmp_path
                 )
             )
             == 0
@@ -296,11 +364,12 @@ def test_submission_checker_reports_still_validate(panel, tmp_path) -> None:
 
 
 def test_msa_panel_membership_and_intake_with_diagnostic(tmp_path) -> None:
-    """MSA exposes five local panels while intake accepts extra diagnostics."""
+    """MSA exposes all six ranked panels while intake accepts extra diagnostics."""
     panel = public_data.panels("msa")[0]
     assert panel.available == [
         "balibase-rv11-rv12",
         "balibase-rv20-rv50",
+        "jgi-protein-indels-v1",
         "prefab4",
         "sabre",
         "oxbench",
@@ -353,7 +422,8 @@ def test_rebuild_rejects_unrecorded_existing_dataset_dir(tmp_path) -> None:
 def test_doctor_distinguishes_local_and_full_installations(
     tmp_path, monkeypatch
 ) -> None:
-    """The four local fixtures alone cannot cover the six-case reference panel."""
+    """A partial local panel alone cannot cover the full six-case operator panel."""
+    monkeypatch.setattr(hf_data, "load_manifest", lambda path=None: {})
     panel = public_data.panels("genecalling")[0]
     public = tmp_path / "public"
     monkeypatch.delenv("NBB_INTERNAL_DATA", raising=False)
@@ -398,3 +468,241 @@ def test_standings_labels_local_comparisons_as_estimates(tmp_path, capsys) -> No
     assert "local estimate" in output
     assert "meets speed path" in output
     assert "eligible" not in output
+
+
+def test_binning_hf_only_install_verify_and_bam_checks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """HF-only binning panels install, verify, and validate BAM manifests."""
+    fake_manifest = {
+        "schema_version": 1,
+        "repo_id": "DOEJGI/biocode-arena-reference",
+        "commit": "deadbeef12345678",
+        "objects": {
+            "binning/dev/mini/contigs.fna": {"bytes": 10, "sha256": "a" * 64},
+            "binning/panels/cal50/contigs.fna": {"bytes": 20, "sha256": "b" * 64},
+        },
+        "datasets": {
+            "binning": {
+                "dev/mini": {
+                    "files": {
+                        "processed/binning/dev/mini/contigs.fna": (
+                            "binning/dev/mini/contigs.fna"
+                        )
+                    }
+                },
+                "il-easy-one": {
+                    "files": {
+                        "processed/binning/il-easy-one/contigs.fna": (
+                            "binning/panels/cal50/contigs.fna"
+                        )
+                    }
+                },
+            }
+        },
+    }
+    monkeypatch.setattr(hf_data, "load_manifest", lambda path=None: fake_manifest)
+    monkeypatch.setattr(hf_data, "install_datasets", fixture_hf_install)
+    monkeypatch.setattr(hf_data, "verify_datasets", lambda *_args, **_kw: True)
+    monkeypatch.setattr(hf_data, "expected_dataset_files", lambda *_args, **_kw: {})
+    panel = public_data.panels("binning")[0]
+    assert panel.available == ["il-easy-one"]
+    assert panel.transfer() == ("Hugging Face", 30)
+
+    root = tmp_path / "binning"
+    monkeypatch.setenv("NBB_DATA", str(root))
+    monkeypatch.delenv("NBB_INTERNAL_DATA", raising=False)
+    rebuild.rebuild_cases("binning", {}, {}, root, hf_names=panel.cases)
+    assert cli._local_rebuild_cases("binning", "il-easy-one")
+    assert cli._core_names("binning", panel.config) == ["il-easy-one"]
+    public_data.check_layout(panel, root)
+
+    bams = root / "processed/binning/il-easy-one/bams"
+    (root / "processed/binning/il-easy-one/bam/s01.bam.bai").unlink()
+    with pytest.raises(ValueError, match="missing BAM index"):
+        public_data.check_bam_manifest(bams)
+    bams.write_text("-\n")
+    public_data.check_bam_manifest(bams)
+    bams.write_text("../escape.bam\n")
+    with pytest.raises(ValueError, match="unsafe BAM path"):
+        public_data.check_bam_manifest(bams)
+
+
+def test_assembly_hybrid_medium_guard_and_layout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Hybrid assembly/medium-short requires both HF reads and upstream refs."""
+    config = distribution.configuration("assembly")
+    recipe = distribution.recipe_for("assembly")
+    hf_entry = {
+        "medium-short": {
+            "files": {
+                "processed/assembly/medium-short/manifest.tsv": "m/manifest.tsv",
+                "private/assembly/medium-short/prepared.json": "m/prepared.json",
+            }
+        }
+    }
+    assert distribution.local_cases(config, ["medium-short"], recipe, hf_cases={}) == []
+    assert (
+        distribution.local_cases(config, ["medium-short"], {}, hf_cases=hf_entry) == []
+    )
+    assert distribution.local_cases(
+        config, ["medium-short"], recipe, hf_cases=hf_entry
+    ) == ["medium-short"]
+
+    def install_medium_hf(
+        bench: str,
+        names: list[str],
+        root: Path,
+        *,
+        manifest: dict | None = None,
+        hash_cache: dict | None = None,
+    ) -> dict:
+        _ = manifest, hash_cache
+        for name in names:
+            proc = root / "processed" / bench / name
+            priv = root / "private" / bench / name
+            proc.mkdir(parents=True, exist_ok=True)
+            priv.mkdir(parents=True, exist_ok=True)
+            (proc / "reads_1.fq.gz").write_bytes(gzip.compress(b"@r1\nACGT\n+\nIIII\n"))
+            (proc / "manifest.tsv").write_text(
+                "sample\ttech\tfiles\ns1\tillumina\treads_1.fq.gz\n"
+            )
+            (priv / "prepared.json").write_text('{"read_stats": {"reads": 1}}\n')
+        return {}
+
+    def install_medium_refs(bench: str, _recipe: dict, rows: dict, root: Path) -> None:
+        for name in rows:
+            refs = root / "private" / bench / name / "refs"
+            refs.mkdir(parents=True, exist_ok=True)
+            (refs / "g0001.fna").write_text(">g0001_c0001\nACGT\n")
+
+    monkeypatch.setattr(hf_data, "install_datasets", install_medium_hf)
+    monkeypatch.setattr(rebuild, "run_recipe", install_medium_refs)
+    root = tmp_path / "assembly"
+    rebuild.rebuild_cases(
+        "assembly",
+        recipe,
+        {"medium-short": recipe["datasets"]["medium-short"]},
+        root,
+        hf_names=["medium-short"],
+    )
+    assert (root / "private/assembly/medium-short/prepared.json").is_file()
+    assert (root / "private/assembly/medium-short/refs/g0001.fna").is_file()
+    public_data.check_evaluator(
+        "assembly",
+        root / "processed/assembly/medium-short",
+        root / "private/assembly/medium-short",
+    )
+
+
+def test_phylo_evaluator_checks_all_layouts(tmp_path: Path) -> None:
+    """Phylo evaluator checks empirical groups, JGI focal/loci, and embedded trees."""
+    emp_dir = tmp_path / "proc/published-hard-empirical-phylogenies/empirical-kay"
+    emp_priv = tmp_path / "priv/published-hard-empirical-phylogenies/empirical-kay"
+    emp_dir.mkdir(parents=True)
+    emp_priv.mkdir(parents=True)
+    (emp_priv / "true.nwk").write_text("(T1,T2);\n")
+    with pytest.raises(ValueError, match=r"critical-groups\.json"):
+        public_data.check_evaluator("phylo", emp_dir, emp_priv)
+    (emp_priv / "critical-groups.json").write_text("{}\n")
+    public_data.check_evaluator("phylo", emp_dir, emp_priv)
+
+    jgi_dir = tmp_path / "proc/jgi-medium-missing"
+    jgi_priv = tmp_path / "priv/jgi-medium-missing"
+    jgi_dir.mkdir(parents=True)
+    jgi_priv.mkdir(parents=True)
+    (jgi_priv / "true.nwk").write_text("(T1,T2);\n")
+    (jgi_priv / "focal.json").write_text("{}\n")
+    with pytest.raises(ValueError, match=r"loci\.tsv"):
+        public_data.check_evaluator("phylo", jgi_dir, jgi_priv)
+    (jgi_dir / "loci.tsv").write_text("locus\tstart\tend\nl1\t1\t10\n")
+    public_data.check_evaluator("phylo", jgi_dir, jgi_priv)
+
+
+def test_assembly_sparse_index_finds_raw_downloads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Assembly decoy lookup includes raw/downloads from nbb data install."""
+    monkeypatch.delenv("NBB_ZYMO_ARCHIVE_DIR", raising=False)
+    private = tmp_path / "private/assembly/easy-short"
+    private.mkdir(parents=True)
+    candidates = sparse_index._zymo_archive_candidates(private)
+    assert tmp_path / "raw/downloads" in candidates
+
+
+def test_doctor_rejects_null_receipts_and_legacy_bundle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Doctor rejects interrupted installs and legacy prepared bundles."""
+    panel = public_data.panels("msa")[0]
+    root = tmp_path / "msa"
+    monkeypatch.delenv("NBB_INTERNAL_DATA", raising=False)
+    make_install(panel, root)
+    rebuild.write_marker(
+        root / rebuild.MARKER,
+        {f"msa/{name}": None for name in panel.cases},
+    )
+    ok, msg = cli._doctor_data_status(
+        "msa", panel.config, root, policy_tiers=TIERS, host_cpu_datasets=None
+    )
+    assert not ok
+    assert "incomplete install" in msg
+
+    legacy = tmp_path / "legacy"
+    release = panel.config["bench"]["data_release"]
+    ready = legacy / ".nbb/ready" / f"{release}.json"
+    ready.parent.mkdir(parents=True)
+    ready.write_text("{}\n")
+    ok, msg = cli._doctor_data_status(
+        "msa", panel.config, legacy, policy_tiers=TIERS, host_cpu_datasets=None
+    )
+    assert not ok
+    assert "legacy prepared bundle" in msg
+
+
+def test_interrupted_hf_install_cleans_strays_and_keeps_completed_receipts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Resuming an interrupted HF install clears strays and preserves prior cases."""
+    root = tmp_path / "binning"
+    marker = root / rebuild.MARKER
+    marker.parent.mkdir(parents=True)
+    stray = root / "processed/binning/il-easy-one/stray.txt"
+    stray.parent.mkdir(parents=True)
+    stray.write_text("leftover")
+    rebuild.write_marker(marker, {"binning/il-easy-one": None})
+    monkeypatch.setattr(hf_data, "install_datasets", fixture_hf_install)
+    monkeypatch.setattr(hf_data, "expected_dataset_files", lambda *_args, **_kw: {})
+    rebuild.rebuild_cases("binning", {}, {}, root, hf_names=["il-easy-one"])
+    assert not stray.exists()
+    recorded = rebuild.json.loads(marker.read_bytes())["cases"]
+    assert recorded["binning/il-easy-one"]
+
+
+def test_check_cli_accepts_core_with_datasets(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`nbb check` allows combining --core and --datasets for intake reports."""
+    captured: dict[str, argparse.Namespace] = {}
+
+    def capture(args: argparse.Namespace) -> int:
+        captured["args"] = args
+        return 0
+
+    monkeypatch.setattr(cli, "cmd_check", capture)
+    with pytest.raises(SystemExit) as stop:
+        cli.main(
+            [
+                "check",
+                "msa",
+                "/tmp/tool",
+                "--core",
+                "--datasets",
+                "balibase-rv11-rv12,balibase-rv20-rv50",
+                "--report",
+                "/tmp/biocode-arena.json",
+            ]
+        )
+    assert stop.value.code == 0
+    assert captured["args"].core is True
+    assert captured["args"].datasets == "balibase-rv11-rv12,balibase-rv20-rv50"
+    assert captured["args"].report == "/tmp/biocode-arena.json"

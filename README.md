@@ -12,21 +12,21 @@ Open a specification for inputs and outputs. **Coverage** shows how many ranked 
 
 | Category and CLI name | Coverage and metric |
 | --- | --- |
-| [Genome assembly](benches/assembly/README.md) `assembly` | **2/9** · Assembly quality |
-| [Metagenome binning](benches/binning/README.md) `binning` | **0/12** · GradeBins normalized score |
-| [Gene calling](benches/genecalling/README.md) `genecalling` | **4/6** · Exact CDS F1 |
-| [Homology search](benches/homology/README.md) `homology` | **4/6** · Family AUC1 |
-| [Multiple sequence alignment](benches/msa/README.md) `msa` | **5/6** · Total-column score |
+| [Genome assembly](benches/assembly/README.md) `assembly` | **9/9** · Assembly quality |
+| [Metagenome binning](benches/binning/README.md) `binning` | **12/12** · GradeBins normalized score |
+| [Gene calling](benches/genecalling/README.md) `genecalling` | **6/6** · Exact CDS F1 |
+| [Homology search](benches/homology/README.md) `homology` | **6/6** · Family AUC1 |
+| [Multiple sequence alignment](benches/msa/README.md) `msa` | **6/6** · Total-column score |
 | [Ortholog inference](benches/orthologs/README.md) `orthologs` | **6/6** · Weighted pair F1 |
-| [Phylogenetic inference](benches/phylo/README.md) `phylo` | **2/9** · Split recall, plus focal quartet recovery on JGI cases |
+| [Phylogenetic inference](benches/phylo/README.md) `phylo` | **9/9** · Split recall, plus focal quartet recovery on JGI cases |
 | [Read mapping](benches/readmapping/README.md) `readmapping` | **7/7** · All-placement F1 |
 | [Variant calling](benches/variantcalling/README.md) `variantcalling` | **9/9** · Mean SNP and INDEL F1 |
 
-> **Local testing vs submission intake:** Gene calling, read mapping and variant calling currently use different submission-checker datasets (`Local testing only`). Alignment installs 5/6 ranked datasets locally; pass `--datasets balibase-rv11-rv12,balibase-rv20-rv50` to `nbb check msa` for the current 2-case submission checker. Binning has no public download yet.
+> **Local testing vs submission intake:** All 70 ranked datasets install locally across the nine categories. `binning` (`12/12`) and `orthologs` (`6/6`) match the current submission checker directly. For `assembly`, `homology`, `msa` and `phylo`, `nbb check --core --report` scores all ranked datasets locally; pass `--datasets` with the public subset listed in [Dataset guide](docs/datasets.md#interpret-a-local-report) when generating a report for the current submission checker. `genecalling`, `readmapping` and `variantcalling` local reports are for local development (`Local report only`).
 
 ## Quickstart
 
-Use x86-64 Linux and [Pixi](https://pixi.sh/latest/installation/) 0.72 or later. This example uses **ortholog inference**. Allow about 5 GB for its six ranked datasets. Run commands from the kit root.
+Use x86-64 Linux with `curl`, `bwrap` (Bubblewrap) and [Pixi](https://pixi.sh/latest/installation/) 0.72 or later. This example uses **ortholog inference**. Allow about 5 GB for its six ranked datasets. Run commands from the kit root.
 
 ### 1. Install and verify the data
 

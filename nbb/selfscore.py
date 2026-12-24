@@ -319,6 +319,9 @@ def local_dataset_names(config: dict, tiers: list[str]) -> list[str]:
 
 def public_matches_official(config: dict, tiers: list[str]) -> bool:
     """Say whether the public score and official score cover the same cases."""
+    if config["bench"]["name"] == "homology":
+        # mmseqs-1m-v2-1k still uses public-digest target sampling locally.
+        return False
     return local_dataset_names(config, tiers) == core_dataset_names(
         config, tiers, include_internal=True
     )

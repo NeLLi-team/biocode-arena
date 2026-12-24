@@ -108,7 +108,7 @@ def _check_pins(bench: str) -> int:
     return 2 if counts["MISMATCH"] else 0
 
 
-DEFAULT_DATA_URL = "https://dl.newlineages.com/nelli-bio-bench"
+DEFAULT_DATA_URL = "https://dl.newlineages.com/biocode-arena"
 
 
 class DataPins(NamedTuple):
@@ -292,22 +292,16 @@ def cmd_list_categories(args: argparse.Namespace) -> int:
     manifest = ROOT / "kit/recipes/public-rebuild-recipes.json"
     recipes = json.loads(manifest.read_bytes()) if manifest.is_file() else {}
     print(f"{'Category':16} {'Pixi env':16} {'Pinned public bundle':36} Recipe")
-    pending = []
     for name, config in configs.items():
         bench = config["bench"]
         source = bench.get("source_bench", name)
         release = configs[source]["bench"].get("data_release", "none")
-        recipe = "yes" if source in recipes else "no"
+        recipe = "yes" if distribution.local_source_cases(source) else "no"
         print(f"{name:16} {bench['env']:16} {release:36} {recipe}")
-        if any(
-            datamap.dataset_source(config, case) == datamap.STAGED
-            for case in config.get("datasets", {})
-        ):
-            pending.append(name)
-    if pending:
-        print(f"Some public cases are pending release for {', '.join(pending)}.")
-    print("This list shows local pins. Mirror availability can vary.")
-    print("Fetch selected bundles with pixi run --locked python -m nbb fetch msa phylo")
+    print(
+        "Use `pixi run --locked python -m nbb data list` "
+        "and `nbb data install CATEGORY`."
+    )
     if recipes:
         print("See recipes with pixi run --locked python kit/recipes/rebuild.py --list")
     return 0
@@ -467,7 +461,7 @@ def _core_names(bench: str, config: dict, datasets: str | None = None) -> list[s
                 raise ValueError(f"{name}: dataset is not released for replay")
             if datasets is None and visibility == "internal":
                 raise ValueError("Unset NBB_INTERNAL_DATA for a local check")
-    elif distribution.recipe_for(bench) and not distribution.rebuilt_cases(
+    elif distribution.local_source_cases(bench) and not distribution.rebuilt_cases(
         data_dir(bench=bench), bench, names
     ):
         raise ValueError(f"Incomplete public rebuild. Run nbb data verify {bench}")
@@ -648,16 +642,34 @@ def _run_checks(
         if args.json
         else contextlib.nullcontext()
     ):
-        dev_rows = _run_dev_set(
+        dev_name = "dev/" + config["bench"]["dev_set"]
+        dev_dcfg: dict = {}
+        if config["bench"].get("dev_tags"):
+            dev_dcfg["tags"] = config["bench"]["dev_tags"]
+        if config["bench"].get("dev_type"):
+            dev_dcfg["type"] = config["bench"]["dev_type"]
+        dev_accepted, dev_excluded = capabilities.plan(
+            profiles,
             args.bench,
-            config,
-            tool_dir,
-            meta,
+            [(dev_name, None, None, None, "dev", dev_dcfg)],
             rc,
-            runs_dir,
-            allow_uncapped=allow_uncapped,
         )
-        dev_ok = bool(dev_rows) and all(row["status"] == "ok" for row in dev_rows)
+        if dev_accepted or not core_names:
+            dev_rows = _run_dev_set(
+                args.bench,
+                config,
+                tool_dir,
+                meta,
+                rc,
+                runs_dir,
+                allow_uncapped=allow_uncapped,
+            )
+            dev_ok = bool(dev_rows) and all(row["status"] == "ok" for row in dev_rows)
+        else:
+            for excluded_name, reason in dev_excluded:
+                print(f"preflight skipped ({excluded_name}): {reason}", file=sys.stderr)
+            dev_rows = []
+            dev_ok = True
         if not (core_names and dev_ok):
             return dev_rows, []
         core_sets = runner.select_datasets(
@@ -741,8 +753,8 @@ def _local_rebuild_cases(bench: str, datasets: str) -> bool:
     if distribution.operator_root(bench) is not None:
         return False
     names = [name.strip() for name in datasets.split(",")]
-    recipe = distribution.recipe_for(bench)
-    if not recipe or not set(names).issubset(recipe["datasets"]):
+    sources = distribution.local_source_cases(bench)
+    if not sources or not set(names).issubset(sources):
         return False
     return distribution.rebuilt_cases(data_dir(bench=bench), bench, names)
 
@@ -785,10 +797,13 @@ def _check_setup(args: argparse.Namespace, tool_dir: Path) -> str | None:
             return problem
     with bench_toml.open("rb") as fh:
         config = tomllib.load(fh)
-    try:
-        runner.select_datasets(argparse.Namespace(bench=args.bench, tier="dev"), config)
-    except SystemExit as exc:  # the dev set is not installed
-        return str(exc.code)
+    if not (args.core or args.datasets is not None):
+        try:
+            runner.select_datasets(
+                argparse.Namespace(bench=args.bench, tier="dev"), config
+            )
+        except SystemExit as exc:  # the dev set is not installed
+            return str(exc.code)
     return None
 
 
@@ -875,12 +890,11 @@ def cmd_check(args: argparse.Namespace) -> int:
         if not isinstance(exc.code, str):
             raise
         return _setup_error(args, exc.code)
-    passed = bool(dev_rows) and all(
-        row["status"] == "ok" for row in dev_rows + core_rows
-    )
+    all_rows = dev_rows + core_rows
+    passed = bool(all_rows) and all(row["status"] == "ok" for row in all_rows)
     quality = (
         selfscore.category_quality(core_rows, config, core_names=core_names)
-        if args.datasets is None
+        if args.core
         else None
     )
     validation = None
@@ -1076,6 +1090,13 @@ def _doctor_data_status(
         bool(release) and (data_root / ".nbb" / "ready" / f"{release}.json").is_file()
     )
     if bundle_ready:
+        if distribution.local_source_cases(bench):
+            detail = (
+                f"legacy prepared bundle {release} at {data_root}; "
+                "remove it or use a fresh --output directory with "
+                f"nbb data install {bench}"
+            )
+            return False, detail
         manifest = data_root / ".nbb" / "manifests" / f"{release}.json"
         if not manifest.is_file():
             return False, f"invalid bundle manifest, run nbb data install {bench}"
@@ -1099,6 +1120,13 @@ def _doctor_data_status(
         expected = selfscore.local_dataset_names(config, policy_tiers)
     if not expected:
         return False, "no ranked datasets available in this kit"
+    required_receipts = [f"dev/{dev_set}", *expected] if dev_set else list(expected)
+    if (
+        operator is None
+        and distribution.local_source_cases(bench)
+        and not distribution.rebuilt_cases(data_root, bench, required_receipts)
+    ):
+        return False, f"incomplete install at {data_root}, run nbb data install {bench}"
     proc_present = {
         name
         for name in expected
@@ -1414,7 +1442,6 @@ def main(argv=None):
     listing.add_argument("category", nargs="?")
     install = modes.add_parser("install", help="install one or more benchmark categories and verify them")
     install.add_argument("categories", nargs="+", metavar="CATEGORY")
-    install.add_argument("--source", choices=("original", "prepared"))
     install.add_argument(
         "--output",
         type=Path,
@@ -1468,13 +1495,16 @@ def main(argv=None):
     p.add_argument("bench")
     p.add_argument("tool_dir", metavar="TOOL_DIR")
     p.add_argument("--class", dest="class_", help="resource class to enforce (default 8c-64g@<this host>)")
-    selection = p.add_mutually_exclusive_group()
-    selection.add_argument(
+    p.add_argument(
         "--core",
         action="store_true",
         help="run dev plus ranked datasets available through nbb data install",
     )
-    selection.add_argument("--datasets", metavar="CASE[,CASE...]", help="score named cases after dev")
+    p.add_argument(
+        "--datasets",
+        metavar="CASE[,CASE...]",
+        help="score named ranked cases (may be combined with --core --report)",
+    )
     p.add_argument("--json", action="store_true", help="print one JSON summary line")
     p.add_argument("--report", metavar="DESCRIPTOR", help="write self_test into biocode-arena.json and validate")
     p.add_argument("--unenforced", action="store_true", help="run without systemd caps when unsupported")

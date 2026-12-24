@@ -6,25 +6,16 @@ import os
 import subprocess
 import sys
 import tarfile
+from collections.abc import Generator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from kit.recipes import rebuild
 
-from . import bundle, cli, datamap, distribution, runner, selfscore
-from .cli import DEFAULT_DATA_URL, DataPins, _human_size, _install_bundle
-from .distribution import PREPARED
+from . import datamap, distribution, hf_data, runner, selfscore
+from .cli import _human_size
 from .paths import ROOT, data_dir
-
-# This transport is limited to the preview. Keep the harness release and
-# official evaluation definitions intact until the archive is published.
-PREVIEW_CATEGORIES: set[str] = set()
-ORTHOLOGS = DataPins(
-    "orthologs-public-20261220-v1",
-    "df1f3061d8958a47b94354877615423fec5e741b345142d784667ca92bf0a183",
-    "741dd04bde8390a574b34b492e5d2a3e61b3455f833e5a968f595dd8d7c8bf12",
-)
 
 
 @dataclass(frozen=True)
@@ -37,6 +28,7 @@ class Panel:
     available: list[str]
     recipe: dict
     release: str
+    hf_cases: dict = field(default_factory=dict)
 
     @property
     def cases(self) -> list[str]:
@@ -50,26 +42,47 @@ class Panel:
 
     @property
     def rows(self) -> dict:
-        """Select the recipe rows needed for the local check."""
-        return {case: self.recipe["datasets"][case] for case in self.cases}
+        """Select the upstream recipe rows needed for the local check."""
+        datasets = self.recipe.get("datasets", {})
+        return {case: datasets[case] for case in self.cases if case in datasets}
 
-    def pins(self) -> DataPins:
-        """Use the native catalog pins or the kit-only Orthologs transport."""
-        return ORTHOLOGS if self.bench == "orthologs" else cli._data_pins(self.bench)  # noqa: SLF001  # reuse fetch's exact release reader
+    @property
+    def hf_selected(self) -> list[str]:
+        """Select the HF-hosted cases needed for the local check."""
+        return [case for case in self.cases if case in self.hf_cases]
+
+    @property
+    def archived_hf_cases(self) -> list[str]:
+        """Return upstream recipe cases that rely on HF-archived source files."""
+        return [
+            name
+            for name, row in self.rows.items()
+            if any(sha in rebuild.ARCHIVED for sha in row["source_sha256"])
+        ]
 
     def transfer(self) -> tuple[str, int]:
-        """Return the default source and unique archive transfer size."""
-        if self.release in PREPARED:
-            return "Prepared", PREPARED[self.release][1]
-        if self.recipe:
-            sizes = {
-                url: size
-                for row in self.rows.values()
-                for url, size in zip(
-                    row["source_urls"], row["source_bytes"], strict=True
-                )
-            }
-            return "Original sources", sum(sizes.values())
+        """Return the default source label and deduplicated transfer size."""
+        upstream_sizes = {
+            url: size
+            for row in self.rows.values()
+            for url, size, sha in zip(
+                row["source_urls"],
+                row["source_bytes"],
+                row["source_sha256"],
+                strict=True,
+            )
+            if sha not in rebuild.ARCHIVED
+        }
+        hf_names = list(dict.fromkeys([*self.hf_selected, *self.archived_hf_cases]))
+        hf_objs = hf_data.transfer_objects(self.bench, hf_names)
+        hf_bytes = sum({sha: size for size, sha in hf_objs.values()}.values())
+        upstream_bytes = sum(upstream_sizes.values())
+        if upstream_sizes and hf_objs:
+            return "Upstream + HF", upstream_bytes + hf_bytes
+        if hf_objs:
+            return "Hugging Face", hf_bytes
+        if upstream_sizes:
+            return "Original sources", upstream_bytes
         return "Development only", 0
 
 
@@ -79,19 +92,17 @@ def panels(category: str | None) -> list[Panel]:
     if category is not None and category not in configs:
         raise ValueError(f"unknown category {category!r}, run nbb data list")
     tiers = selfscore.read_core_tiers(ROOT / "config/policy.yaml")
+    manifest = hf_data.load_manifest()
     result = []
     for bench in [category] if category else configs:
         config = configs[bench]
         ranked = selfscore.core_dataset_names(config, tiers, include_internal=True)
         recipe = distribution.recipe_for(bench)
-        release = (
-            ORTHOLOGS.release
-            if bench == "orthologs"
-            else config["bench"].get("data_release", "")
-        )
-        available = distribution.local_cases(config, ranked, recipe)
-        panel = Panel(bench, config, ranked, available, recipe, release)
-        if recipe:
+        hosted = hf_data.hf_cases_for(bench, manifest=manifest)
+        release = config["bench"].get("data_release", "")
+        available = distribution.local_cases(config, ranked, recipe, hf_cases=hosted)
+        panel = Panel(bench, config, ranked, available, recipe, release, hosted)
+        if recipe and panel.rows:
             rebuild.stage_definition(bench, recipe, panel.rows)
         result.append(panel)
     return result
@@ -106,10 +117,13 @@ def describe(panel: Panel) -> None:
         print("Local check fixture", panel.cases[0])
     print("Available ranked IDs", ",".join(panel.available) or "none")
     print("Missing ranked IDs", ",".join(missing) or "none")
-    if panel.release in PREPARED:
-        print("Prepared", panel.release, _human_size(PREPARED[panel.release][1]))
-    if panel.recipe:
+    if panel.rows:
         print("Original sources", "kit/recipes/public-rebuild-recipes.json")
+    if panel.hf_selected or panel.archived_hf_cases:
+        manifest = hf_data.load_manifest()
+        repo_id = manifest.get("repo_id", "DOEJGI/biocode-arena-reference")
+        commit = str(manifest.get("commit", ""))[:12]
+        print("Hugging Face", f"{repo_id}@{commit}")
     if not panel.available:
         print("Upstream recipe pending.")
 
@@ -126,6 +140,32 @@ def check_read_files(path: Path) -> None:
                 raise ValueError(f"invalid read file in {path}")
 
 
+def check_bam_manifest(path: Path) -> None:
+    """Require a binning BAM list referencing local BAM/BAI files or '-'."""
+    lines = [
+        line.strip()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    if not lines:
+        raise ValueError(f"empty BAM manifest at {path}")
+    if lines == ["-"]:
+        return
+    base = path.parent.resolve()
+    for rel in lines:
+        rel_path = Path(rel)
+        if rel_path.is_absolute() or ".." in rel_path.parts:
+            raise ValueError(f"unsafe BAM path {rel!r} in {path}")
+        bam = (base / rel_path).resolve()
+        if not bam.is_relative_to(base) or not bam.is_file() or bam.suffix != ".bam":
+            raise ValueError(f"missing BAM {rel!r} in {path}")
+        with gzip.open(bam, "rb") as stream:
+            if stream.read(4) != b"BAM\x01":
+                raise ValueError(f"invalid BAM header at {bam}")
+        if not bam.with_name(bam.name + ".bai").is_file():
+            raise ValueError(f"missing BAM index for {bam}")
+
+
 def check_input(path: Path) -> None:
     """Check the container or first record of each declared input."""
     if path.suffix == ".tar":
@@ -138,6 +178,13 @@ def check_input(path: Path) -> None:
                 return
     elif path.name == "manifest.tsv":
         check_read_files(path)
+        return
+    elif path.name == "depth.tsv":
+        with path.open("r", encoding="utf-8", errors="ignore") as stream:
+            if "\t" in stream.readline(65536):
+                return
+    elif path.name == "bams":
+        check_bam_manifest(path)
         return
     else:
         with path.open("rb") as stream:
@@ -162,14 +209,51 @@ def check_layout(panel: Panel, root: Path) -> None:
         for directory in items:
             for filename in inputs:
                 check_input(directory / filename)
-            check_evaluator(panel.bench, directory, truth / directory.relative_to(base))
+            check_evaluator(
+                panel.bench,
+                directory,
+                truth / directory.relative_to(base),
+                config=panel.config,
+            )
 
 
-def check_evaluator(bench: str, directory: Path, paired: Path) -> None:
+def _check_phylo_evaluator(
+    directory: Path, paired: Path, config: dict | None = None
+) -> None:
+    """Check phylogeny evaluator files across empirical, JGI, and embedded layouts."""
+    if directory.parent.name == "published-hard-empirical-phylogenies":
+        for file in ("true.nwk", "critical-groups.json"):
+            if not (paired / file).is_file():
+                raise ValueError(f"missing evaluator file {paired / file}")
+        return
+    if directory.name.startswith("jgi-"):
+        for file in ("true.nwk", "focal.json"):
+            if not (paired / file).is_file():
+                raise ValueError(f"missing evaluator file {paired / file}")
+        cfg = config or distribution.configuration("phylo")
+        for sidecar in (
+            cfg.get("datasets", {}).get(directory.name, {}).get("sidecars", ())
+        ):
+            if not (directory / sidecar).is_file():
+                raise ValueError(f"missing sidecar {directory / sidecar}")
+        return
+    if not any(
+        path.is_file()
+        for path in (
+            directory / "truth/true.nwk",
+            directory / "true.nwk",
+            paired / "true.nwk",
+        )
+    ):
+        raise ValueError(f"missing reference tree in {directory}")
+
+
+def check_evaluator(
+    bench: str, directory: Path, paired: Path, *, config: dict | None = None
+) -> None:
     """Check evaluator layout, including trees stored beside their alignments."""
     if bench == "phylo":
-        if not any((directory / p).is_file() for p in ("truth/true.nwk", "true.nwk")):
-            raise ValueError(f"missing reference tree in {directory}")
+        _check_phylo_evaluator(directory, paired, config)
         return
     if bench == "assembly":
         if not any((paired / "refs").glob("*.fna")):
@@ -186,38 +270,30 @@ def check_evaluator(bench: str, directory: Path, paired: Path) -> None:
             raise ValueError(f"missing evaluator file {paired / file}")
 
 
-def install(panel: Panel, root: Path, *, original: bool) -> None:
-    """Run exactly one verified route. Never fall back on a checksum error."""
-    if original:
-        print(f"Building {panel.bench} from pinned original sources", flush=True)
-        subprocess.run(
-            [
-                "pixi",
-                "run",
-                "--locked",
-                "-e",
-                panel.config["bench"]["env"],
-                "python",
-                "kit/recipes/rebuild.py",
-                "--run",
-                panel.bench,
-                "--datasets",
-                *panel.cases,
-                "--data-root",
-                str(root),
-            ],
-            cwd=ROOT,
-            check=True,
-        )
-    else:
-        pins = panel.pins()
-        mirror = (
-            bundle.PREVIEW_URL
-            if panel.bench in PREVIEW_CATEGORIES
-            else DEFAULT_DATA_URL
-        )
-        print(f"Installing {panel.release}", flush=True)
-        print(_install_bundle(panel.bench, keep_parts=False, pins=pins, mirror=mirror))
+def install(panel: Panel, root: Path) -> None:
+    """Run the verified upstream/HF installer for one category."""
+    source_label, size = panel.transfer()
+    print(f"Installing {panel.bench} ({source_label}, {_human_size(size)})", flush=True)
+    env_name = panel.config["bench"]["env"] if panel.rows else "default"
+    subprocess.run(
+        [
+            "pixi",
+            "run",
+            "--locked",
+            "-e",
+            env_name,
+            "python",
+            "kit/recipes/rebuild.py",
+            "--run",
+            panel.bench,
+            "--datasets",
+            *panel.cases,
+            "--data-root",
+            str(root),
+        ],
+        cwd=ROOT,
+        check=True,
+    )
 
 
 def show_table(selection: list[Panel]) -> None:
@@ -228,10 +304,14 @@ def show_table(selection: list[Panel]) -> None:
     )
     print("| --- | --- | --- | --- | ---: | ---: |")
     recipe_id = rebuild.digest(rebuild.RECIPES / "public-rebuild-recipes.json")[:12]
+    hf_commit = str(hf_data.load_manifest().get("commit", ""))[:12]
     for panel in selection:
         source, size = panel.transfer()
         version = panel.config["bench"]["scoring_version"]
-        pin = panel.release if panel.release in PREPARED else recipe_id
+        if source in {"Hugging Face", "Upstream + HF"} and hf_commit:
+            pin = hf_commit
+        else:
+            pin = recipe_id
         label = f"`{pin}`" if panel.available else "Pending"
         print(
             f"| `{panel.bench}` | {version} | {source} | {label} | "
@@ -240,54 +320,49 @@ def show_table(selection: list[Panel]) -> None:
 
 
 def check_panel(panel: Panel, args: argparse.Namespace) -> None:
-    """Check a dedicated root, choosing one installation type before any writes."""
+    """Check a dedicated root before any writes and verify the installed data."""
     if not panel.available:
-        raise ValueError(
-            "upstream recipe for binning is pending"
-        )
+        raise ValueError(f"upstream recipe for {panel.bench} is pending")
     root = data_dir(bench=panel.bench).resolve()
     rebuild.check_operator_overlap(root)
     marker = (root / rebuild.MARKER).is_file()
     manifests = root / ".nbb/manifests"
-    original = marker
-    if args.action == "install":
-        original = (
-            args.source == "original" if args.source else panel.release not in PREPARED
-        )
-    if (original and any(manifests.glob("*.json"))) or (marker and not original):
+    if any(manifests.glob("*.json")):
         raise ValueError(
-            "keep prepared releases and original-source rebuilds in separate roots"
+            f"old prepared bundle at {root}; remove it or pass a fresh --output "
+            f"directory to nbb data install {panel.bench}"
         )
-    if args.action == "verify" and not marker and not any(manifests.glob("*.json")):
+    if args.action == "verify" and not marker:
         raise ValueError(
             f"no installed data at {root}. Run nbb data install {panel.bench}"
         )
-    if (original and not panel.recipe) or (
-        not original and panel.release not in PREPARED
-    ):
+    if not (panel.rows or panel.hf_selected):
         raise ValueError(
             f"no such public source for {panel.bench}. Run nbb data list {panel.bench}"
         )
     if args.action == "install":
-        install(panel, root, original=original)
-    if original:
-        rebuild.validate_destination(root)
-        if not rebuild.check_cases(
-            panel.bench, panel.recipe, panel.rows, root, require_prepared=True
-        ):
-            raise ValueError("public recipe or archive checksum mismatch")
-    else:
-        bundle.check_installation(
-            root, panel.bench, panel.release, PREPARED[panel.release][0]
-        )
+        install(panel, root)
+    rebuild.validate_destination(root)
+    if not rebuild.check_cases(
+        panel.bench,
+        panel.recipe,
+        panel.rows,
+        root,
+        require_prepared=True,
+        hf_names=panel.hf_selected,
+    ):
+        raise ValueError("public recipe, archive, or HF checksum mismatch")
     check_layout(panel, root)
     describe(panel)
-    source = "original sources, local receipt" if original else "prepared"
-    print(f"{panel.bench} verified {panel.coverage} ranked IDs ({source})")
+    source_label, _ = panel.transfer()
+    print(
+        f"{panel.bench} verified {panel.coverage} ranked IDs "
+        f"({source_label.lower()}, local receipt)"
+    )
 
 
 @contextmanager
-def _scoped_nbb_data(target: Path | None):
+def _scoped_nbb_data(target: Path | None) -> Generator[None]:
     """Temporarily pin NBB_DATA to target when installing multiple categories."""
     if target is None:
         yield
@@ -311,6 +386,24 @@ def _target_root(bench: str, count: int, output: Path | None) -> Path | None:
     return None
 
 
+def _select_panels(args: argparse.Namespace) -> tuple[str, list[Panel]]:
+    """Resolve and validate requested categories for install or verify."""
+    raw_categories = getattr(args, "categories", None)
+    if raw_categories is None:
+        single = getattr(args, "category", None)
+        raw_categories = [single] if single else []
+    categories = list(dict.fromkeys(raw_categories))
+    if not categories:
+        raise ValueError("select one or more categories, or run nbb data list")
+    selected = [panels(cat)[0] for cat in categories]
+    for panel in selected:
+        if not panel.available:
+            raise ValueError(
+                f"{panel.bench}: no public benchmark datasets available yet"
+            )
+    return ",".join(categories), selected
+
+
 def run(args: argparse.Namespace) -> int:
     """Handle the public data commands without invoking a model or a benchmark."""
     label = "kit"
@@ -324,22 +417,7 @@ def run(args: argparse.Namespace) -> int:
                 describe(selection[0])
             return 0
 
-        raw_categories = getattr(args, "categories", None)
-        if raw_categories is None:
-            single = getattr(args, "category", None)
-            raw_categories = [single] if single else []
-        categories = list(dict.fromkeys(raw_categories))
-        if not categories:
-            raise ValueError("select one or more categories, or run nbb data list")
-        label = ",".join(categories)
-        selected = [panels(cat)[0] for cat in categories]
-        for panel in selected:
-            if not panel.available:
-                raise ValueError(
-                    f"{panel.bench}: upstream recipe for binning is pending"
-                    if panel.bench == "binning"
-                    else f"{panel.bench}: no public benchmark datasets available yet"
-                )
+        label, selected = _select_panels(args)
         output = getattr(args, "output", None)
         for panel in selected:
             label = panel.bench

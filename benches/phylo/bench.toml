@@ -27,6 +27,13 @@ jgi-hard-protein = 0.06666666666666667
 jgi-hard-supermatrix = 0.06666666666666667
 published-hard-empirical-phylogenies = 0.4
 
+[dev]
+
+[dev.mini]
+source_urls = ["https://data.gtdb.ecogenomic.org/releases/release232/232.0/ar53_r232.tree"]
+source_bytes = [489374]
+source_sha256 = ["e55e24b4c3b0b62b45ff351ed0257ed6d7067c7e7c4aa25fff486efdfe00ef79"]
+
 [datasets]
 
 [datasets.sate-1000M1]
@@ -55,6 +62,9 @@ bytes = 13467060
 sha256 = "daa07f60b547f3e7cda33c89519ce9aa110f43ad1b5ef95f67e4de6eeca21d80"
 members = ["COG1024.sim.p", "COG1024.sim.trim.tree"]
 source_url = "https://microbesonline.org/fasttree/downloads/aa1250.tar.gz"
+source_urls = ["https://microbesonline.org/fasttree/downloads/aa1250.tar.gz"]
+source_bytes = [13467060]
+source_sha256 = ["daa07f60b547f3e7cda33c89519ce9aa110f43ad1b5ef95f67e4de6eeca21d80"]
 n_taxa = 1250
 citation = "Price MN, Dehal PS, Arkin AP (2010) FastTree 2 - approximately maximum-likelihood trees for large alignments. PLoS ONE 5:e9490. doi:10.1371/journal.pone.0009490"
 license = "not stated on the download page"
@@ -80,6 +90,7 @@ ranking_weight = 0.1
 cap_s = 3600
 mem_gb = 64
 origin_label = "JGI"
+license = "CC BY 4.0"
 
 [datasets.jgi-medium-composition]
 distribution = "internal"
@@ -92,6 +103,7 @@ ranking_weight = 0.1
 cap_s = 3600
 mem_gb = 64
 origin_label = "JGI"
+license = "CC BY 4.0"
 
 [datasets.jgi-medium-missing]
 distribution = "internal"
@@ -105,6 +117,7 @@ cap_s = 3600
 mem_gb = 64
 sidecars = ["loci.tsv"]
 origin_label = "JGI"
+license = "CC BY 4.0"
 
 [datasets.jgi-hard-radiation]
 distribution = "internal"
@@ -117,6 +130,7 @@ ranking_weight = 0.06666666666666667
 cap_s = 14400
 mem_gb = 64
 origin_label = "JGI"
+license = "CC BY 4.0"
 
 [datasets.jgi-hard-protein]
 distribution = "internal"
@@ -129,6 +143,7 @@ ranking_weight = 0.06666666666666667
 cap_s = 14400
 mem_gb = 64
 origin_label = "JGI"
+license = "CC BY 4.0"
 
 [datasets.jgi-hard-supermatrix]
 distribution = "internal"
@@ -142,11 +157,12 @@ cap_s = 14400
 mem_gb = 64
 sidecars = ["loci.tsv"]
 origin_label = "JGI"
+license = "CC BY 4.0"
 
 [datasets.published-hard-empirical-phylogenies]
 distribution = "internal"
 origin_label = "Published"
-release_history = "operator_only"
+release_history = "no_pinned_release_rebuild_from_upstream"
 type = "aa"
 tier = "hard"
 parent_group = "published-hard-empirical-phylogenies"
@@ -155,6 +171,21 @@ items = true
 cap_s = 3600
 score_cap_s = 900
 mem_gb = 64
+source_urls = [
+    "https://ndownloader.figshare.com/files/23855054#FocalAnalysis.zip",
+    "https://ndownloader.figshare.com/files/25398545#SpeciesTable.tsv",
+    "https://zenodo.org/api/records/4941440/files/alphaproteobacteria_mitochondria_stationarytrimmed.aln.gz/content#alphaproteobacteria_mitochondria_stationarytrimmed.aln.gz",
+    "https://data.bris.ac.uk/datasets/tjfgfs0kmr532t2gvqpcdbmto/Methods/building_the_species_tree/concatenate_loci_for_species_tree/concatenation.phy",
+    "https://data.bris.ac.uk/datasets/tjfgfs0kmr532t2gvqpcdbmto/Methods/building_the_species_tree/time_resolved_species_tree/calibrated_tree_readable.nwk",
+]
+source_bytes = [2270296, 37545, 102749, 3848168, 13110]
+source_sha256 = [
+    "1bd429d7a7cdd4405ea4962d9fb3e4d7bbd19b3865c2354bf5d6aa95ebfd0d94",
+    "1da136f58dad84ccb68b4e1cc5f14f08947ca6d7c7971c2c771a7c221eea000b",
+    "7cb3a467a413fc93b24d89a34d3c9cb5bb57861879cac3e8235bcbfe4978a137",
+    "445e902705d4175979acc282d0896568297d5760c242e7684a62946c10630f29",
+    "1a5a9f0bf42ef675026a99052e7d0f541061f08f76047826c9f677406369502a",
+]
 citation = "Coleman et al. (2021), doi:10.1126/science.abe0511, data doi:10.6084/m9.figshare.12651074.v12. Martijn et al. (2018), doi:10.1038/s41586-018-0059-5, data doi:10.5061/dryad.068d0d0. Kay et al. (2025), doi:10.1038/s41586-025-09808-z, data doi:10.5523/bris.tjfgfs0kmr532t2gvqpcdbmto."
 public_notes = "Three empirical protein alignments from Coleman, Martijn and Kay. Studies contribute equally. Each study averages normalized unrooted Robinson–Foulds agreement with the publication's reference tree and exact recovery of prespecified groups. Each tool receives one alignment at a time with a separate one-hour limit."
 

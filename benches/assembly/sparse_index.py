@@ -224,12 +224,14 @@ def _zymo_archive_candidates(private: Path) -> list[Path]:
         data_root = parents[2]
         candidates.extend(
             [
+                data_root / "raw" / "downloads",
                 data_root / "raw" / "assembly",
                 data_root / "releases" / "assembly-v5-archives-265704",
             ]
         )
     candidates.extend(
         [
+            ROOT / "data" / "raw" / "downloads",
             ROOT / "data" / "raw" / "assembly",
             ROOT / "data" / "releases" / "assembly-v5-archives-265704",
         ]
@@ -241,6 +243,7 @@ def _zymo_archive_candidates(private: Path) -> list[Path]:
     if bench_root is not None:
         candidates.extend(
             [
+                bench_root / "raw" / "downloads",
                 bench_root / "raw" / "assembly",
                 bench_root / "releases" / "assembly-v5-archives-265704",
             ]

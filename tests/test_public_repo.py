@@ -240,20 +240,19 @@ def test_no_private_website_manuscript_or_agent_leaks():
         "website/standings.js",
     )
     for path in ROOT.rglob("*"):
-        if not path.is_file() or ".git" in path.parts or ".pixi" in path.parts:
+        rel_parts = path.relative_to(ROOT).parts
+        if (
+            not path.is_file()
+            or ".git" in rel_parts
+            or ".pixi" in rel_parts
+            or rel_parts[:1] in {("data",), ("work",)}
+        ):
             continue
         if path.suffix in {".svg", ".lock", ".png", ".gz", ".tar"} or path == Path(__file__):
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
         for token in forbidden:
             assert token not in text, f"forbidden token {token!r} in {path.relative_to(ROOT)}"
-        checked = (
-            text.replace(
-                'DEFAULT_DATA_URL = "https://dl.newlineages.com/nelli-bio-bench"', ""
-            )
-            if path.relative_to(ROOT).as_posix() == "nbb/cli.py"
-            else text
-        )
-        assert "nelli-bio-bench" not in checked, (
+        assert "nelli-bio-bench" not in text, (
             f"stale 'nelli-bio-bench' reference in {path.relative_to(ROOT)}"
         )

@@ -9,21 +9,9 @@ import tomllib
 
 from kit.recipes import rebuild
 
-ROOT = Path(__file__).resolve().parents[1]
+from . import hf_data
 
-# Transport metadata for reviewed archives containing current ranked cases.
-# Each pair is the independent canonical manifest SHA-256 and total part bytes.
-# The data-map conformance test checks membership and digests without a network.
-PREPARED = {
-    "assembly-public-20261125-v1": (
-        "fc595943d62f46c191df44dde29fb5be4a39c91c34dbc42e873bc69ce0d17cdb",
-        18530129920,
-    ),
-    "phylo-public-20261125-v1": (
-        "2f8648c5c25d5df513faadc1f11d7e15ba2d199df49fa25bdf090ce746171c1c",
-        110407680,
-    ),
-}
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def recipe_for(bench: str) -> dict:
@@ -32,16 +20,38 @@ def recipe_for(bench: str) -> dict:
     return json.loads(recipes.read_bytes()).get(bench, {})
 
 
-def local_cases(config: dict, ranked: list[str], recipe: dict) -> list[str]:
-    """Intersect the ranked panel with the public transport in policy order."""
-    prepared = config["bench"].get("data_release") in PREPARED
+def local_source_cases(bench: str) -> set[str]:
+    """Return dataset IDs provided by either a pinned upstream recipe or HF."""
+    recipe = recipe_for(bench)
+    return set(recipe.get("datasets", {})) | set(hf_data.hf_cases_for(bench))
+
+
+def local_cases(
+    config: dict,
+    ranked: list[str],
+    recipe: dict,
+    hf_cases: dict | None = None,
+) -> list[str]:
+    """Intersect the ranked panel with public upstream and HF transports."""
+    hosted = (
+        hf_data.hf_cases_for(config["bench"]["name"]) if hf_cases is None else hf_cases
+    )
     available = []
     for name in ranked:
         row = config["datasets"][name]
         if (
+            row.get("distribution") == "hold"
+            or row.get("origin_label") == "Source unconfirmed"
+        ):
+            continue
+        if name in hosted:
+            if row.get("source_urls") and name not in recipe.get("datasets", {}):
+                continue
+            available.append(name)
+            continue
+        if (
             row.get("preparation") == "staged"
             or row.get("release_history") == "operator_only"
-            or row.get("origin_label") == "Source unconfirmed"
         ):
             continue
         public = row.get("distribution") == "public"
@@ -49,10 +59,7 @@ def local_cases(config: dict, ranked: list[str], recipe: dict) -> list[str]:
             row.get("distribution") == "internal"
             and row.get("release_history") == "no_pinned_release_rebuild_from_upstream"
         )
-        if recipe:
-            if (public or rebuildable) and name in recipe["datasets"]:
-                available.append(name)
-        elif public and prepared:
+        if recipe and (public or rebuildable) and name in recipe["datasets"]:
             available.append(name)
     return available
 
@@ -74,7 +81,10 @@ def rebuilt_cases(root: Path, bench: str, names: list[str]) -> bool:
 # File layouts of the public evaluator and tool contracts, relative to a case.
 # Item names consume one path component. Wildcards never cross directories.
 PUBLIC_FILES = {
-    "assembly": (("manifest.tsv", "*.fastq.gz"), ("refs/*.fna", "prepared.json")),
+    "assembly": (
+        ("manifest.tsv", "*.fastq.gz", "*.fq.gz"),
+        ("refs/*.fna", "prepared.json"),
+    ),
     "binning": (
         ("contigs.fna", "depth.tsv", "bams", "bam/*.bam", "bam/*.bam.bai"),
         ("truth.tsv",),
@@ -92,13 +102,21 @@ PUBLIC_FILES = {
     "phylo": (
         (
             "msa.fasta",
+            "loci.tsv",
             "stats.json",
             "true.nwk",
             "true.nwk.log",
             "truth/true.nwk",
             "truth/name_map.tsv",
+            "*/msa.fasta",
         ),
-        ("true.nwk",),
+        (
+            "true.nwk",
+            "focal.json",
+            "*/true.nwk",
+            "*/name_map.tsv",
+            "*/critical-groups.json",
+        ),
     ),
     "readmapping": (
         ("ref.fa", "manifest.tsv", "*.fastq.gz"),

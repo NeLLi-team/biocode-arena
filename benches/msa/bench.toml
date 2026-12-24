@@ -84,6 +84,7 @@ cap_s = 900
 mem_gb = 32
 items = true
 type = "aa"
+license = "CC BY 4.0"
 public_notes = "Twelve private synthetic protein families with simulated indels."
 
 [datasets.prefab4]
