@@ -48,7 +48,7 @@ import stat
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterable, Mapping
+from collections.abc import Generator, Iterable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -69,6 +69,7 @@ from .capabilities import normalize_capabilities, reference_capabilities
 from .paths import (
     ROOT,
     data_dir,
+    has_python,
     record_path,
     relative_text,
     results_dir,
@@ -93,20 +94,16 @@ MAX_RESULT_BYTES = 4 * 1024 * 1024  # includes full-dataset per-bin/genome detai
 
 
 def default_agent_env(root: Path = ROOT) -> Path:
-    """Return the agent environment: NBB_AGENT_ENV, else the one of this host.
-
-    CPU Slurm allocations use agent-cpu. GPU allocations use agent.
-    """
-    override = os.environ.get("NBB_AGENT_ENV")
+    """Honor the override, then use the full agent if installed or the CPU agent."""
+    override = localenv.get("NBB_AGENT_ENV")
     if override:
         return Path(override)
-    cpu_allocation = False
-    name = "agent-cpu" if cpu_allocation else "agent"
-    return root / ".pixi" / "envs" / name
+    envs = root / ".pixi" / "envs"
+    return envs / "agent" if has_python(envs / "agent") else envs / "agent-cpu"
 
 
 AGENT_ENV_DIR = default_agent_env()
-# Per-run TMPDIR values must not split the host's timing lock.
+# Each local user shares one lock across per-run TMPDIR values.
 # The per-user path needs no shared-permission configuration.
 TIMING_LOCK = Path("/tmp") / f"nbb-timing-{os.getuid()}.lock"
 if os.environ.get("SLURM_JOB_ID"):
@@ -117,25 +114,18 @@ if os.environ.get("SLURM_JOB_ID"):
 
 
 @contextlib.contextmanager
-def exclusive_timing():
-    """Hold the host's timing lock for one CPU-heavy phase.
-
-    Several entrants can be mid-run at once, and that is the point: an
-    agent spends most of its budget waiting on a model API, which costs
-    this machine nothing. What must not overlap is the work that loads
-    the cores -- the timed run, whose wall_s would otherwise record a
-    neighbour's load, and the build, which compiles with -O3 and would
-    contaminate someone else's timing just as thoroughly even though the
-    build itself is not scored. One lock for the host, not per bench: a
-    phylo run and an msa run contend for the same cores.
-
-    Closing the file releases the flock, including on the way out of an
-    exception, so no explicit unlock is needed and a crash cannot leave
-    it held."""
-    with open(TIMING_LOCK, "w") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
+def exclusive_timing() -> Generator[None]:
+    """Serialize builds and timed runs for one local user or Slurm job."""
+    flags = os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK
+    fd = os.open(TIMING_LOCK, flags, 0o600)
+    try:
+        metadata = os.fstat(fd)
+        if metadata.st_uid != os.getuid() or not stat.S_ISREG(metadata.st_mode):
+            raise PermissionError(f"invalid timing lock {TIMING_LOCK}")
+        fcntl.flock(fd, fcntl.LOCK_EX)
         yield
-
+    finally:
+        os.close(fd)
 
 
 def _sha256(path: Path) -> str:
@@ -862,7 +852,6 @@ def run_tool(
         wrapper = wrapper.resolve()
         cmd = [*baseline_launcher, str(wrapper), *map(str, args)]
         mounts = []
-        mounts = []
         with exclusive_timing():
             m = run_capped(
                 cmd, rc, cap_s, cwd=workdir, log_prefix=log_prefix, inputs=inputs
@@ -1349,8 +1338,9 @@ def select_datasets(args: argparse.Namespace, config: dict) -> list:
         d = data_dir(bench=source_bench) / "processed" / source_bench / "dev" / dev
         if not has_run_inputs(d, run_inputs):
             raise SystemExit(
-                f"no dev set at {d}: fetch the data (nbb fetch {args.bench}) or link "
-                "an existing copy under data/processed/<bench>/")
+                f"no dev set at {d}. Run nbb data install {source_bench} "
+                "or set NBB_DATA to the installed category directory"
+            )
         dcfg = {} if all((d / i).is_file() for i in run_inputs) else {"items": True}
         # A dev set has no [datasets] entry, so its tags come from
         # [bench].dev_tags; without them a long-read tool would be handed
@@ -1471,8 +1461,8 @@ def _holds_a_file(root: Path) -> bool:
 def has_truth(dataset_dir: Path, private_dir: Path) -> bool:
     """Say whether this host holds the truth of a dataset.
 
-    Five benches keep it in private_dir, the evaluator data that `nbb fetch`
-    installs; phylo ships it inside the dataset (SHIPPED_TRUTH_DIR and
+    Most categories keep it in private_dir, installed by `nbb data install`.
+    Phylo ships it inside the dataset (SHIPPED_TRUTH_DIR and
     SHIPPED_TRUTH_FILE). Either way some file must be there: an empty
     directory, or a directory of empty directories, is not truth. The check
     runs before the tool does and finds a host without the evaluator data. A
@@ -1594,7 +1584,7 @@ def evaluate_tool(  # noqa: C901, PLR0912, PLR0913, PLR0915  # the existing eval
         if not has_truth(dataset_dir, private_dir):
             raise SystemExit(
                 f"no truth for {name} on this host ({private_dir} is missing or "
-                f"empty): run nbb fetch {bench}; no record is saved"
+                f"empty). Run nbb data install {bench}. No record was saved"
             )
         if check_inputs is not None:
             try:

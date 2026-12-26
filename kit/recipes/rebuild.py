@@ -68,7 +68,11 @@ def check_workflows(recipe: dict, stage: Path | None = None) -> bool:
 
 
 def check_archives(
-    rows: dict, data_root: Path, *, required_suffixes: tuple[str, ...] = ()
+    rows: dict,
+    data_root: Path,
+    *,
+    required_suffixes: tuple[str, ...] = (),
+    require_all: bool = False,
 ) -> bool:
     """Check each distinct archive pin once, including shared source files."""
     pins = dict.fromkeys(
@@ -83,7 +87,7 @@ def check_archives(
         name = url.rsplit("/", 1)[-1].split("?", 1)[0]
         path = data_root / "raw/downloads" / name
         if not path.exists():
-            if required_suffixes and name.endswith(required_suffixes):
+            if require_all or name.endswith(required_suffixes):
                 status = "MISSING"
                 valid = False
             else:
@@ -322,12 +326,15 @@ def validate_destination(root: Path) -> None:
         )
 
 
-def write_marker(marker: Path, cases: dict) -> None:
+def write_marker(
+    marker: Path, cases: dict, *, recipe_sha256: str | None = None
+) -> None:
     """Publish the complete case inventory in one rename while locked."""
     temporary = marker.with_suffix(".tmp")
-    temporary.write_text(
-        json.dumps({"cases": cases}, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    receipt = {"cases": cases}
+    if recipe_sha256:
+        receipt["recipe_sha256"] = recipe_sha256
+    temporary.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
     temporary.replace(marker)
 
 
@@ -345,10 +352,9 @@ def locked_destination(root: Path) -> Generator[tuple[Path, dict]]:
         marker.parent.mkdir(exist_ok=True)
         with (marker.parent / "public-rebuild.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            cases = json.loads(marker.read_bytes())["cases"] if marker.exists() else {}
             if not marker.exists():
-                write_marker(marker, cases)
-            yield marker, cases
+                write_marker(marker, {})
+            yield marker, json.loads(marker.read_bytes())
     finally:
         os.close(fd)
 
@@ -386,7 +392,7 @@ def _check_existing_cases(
         ):
             raise ValueError(
                 f"{key}: unrecorded files already exist in destination; "
-                "inspect or use a fresh --data-root"
+                "inspect or use a fresh data directory"
             )
         if (
             cases.get(key)
@@ -394,7 +400,7 @@ def _check_existing_cases(
         ):
             raise ValueError(
                 f"{key}: prepared file digest mismatch; inspect or use a fresh"
-                " --data-root to rebuild"
+                " data directory to rebuild"
             )
 
 
@@ -424,7 +430,7 @@ def _install_hf_only_cases(
                 continue
             raise ValueError(
                 f"{key}: recorded HF inventory differs from current manifest; "
-                "use a fresh --data-root"
+                "use a fresh data directory"
             )
         if key in cases and cases[key] is None:
             _clear_interrupted_case(root, bench, name)
@@ -447,7 +453,8 @@ def rebuild_cases(
     hf_names: Sequence[str] = (),
 ) -> None:
     """Install HF cases, rebuild upstream cases, and record every output."""
-    with locked_destination(root) as (marker, cases):
+    with locked_destination(root) as (marker, receipt):
+        cases = receipt["cases"]
         hash_cache: dict[tuple[int, int, int, int], str] = {}
         names = _expand_upstream_names(bench, rows, root)
         upstream_rows = (
@@ -465,6 +472,29 @@ def rebuild_cases(
             return
         hybrid_hf = [name for name in hf_names if name in upstream_rows]
         upstream_list = list(upstream_rows)
+        # Only the final, atomic receipt permits reuse. An interrupted install
+        # or a change in the selection, sources or environment forces a rebuild.
+        inputs = [
+            bench,
+            recipe,
+            upstream_list,
+            hf_names,
+            digest(ROOT / "pixi.lock"),
+            digest(ROOT / "benches" / bench / "bench.toml"),
+            digest(RECIPES / "hf-reference-manifest.json"),
+        ]
+        signature = hashlib.sha256(
+            json.dumps(inputs, sort_keys=True).encode()
+        ).hexdigest()
+        if (
+            receipt.get("recipe_sha256") == signature
+            and all(cases.get(f"{bench}/{name}") for name in upstream_list)
+            and check_archives(upstream_rows, root, require_all=True)
+        ):
+            if not check_workflows(recipe):
+                raise ValueError(f"{bench}: workflow verification failed")
+            print(f"Reusing verified {bench} build", flush=True)
+            return
         for name in upstream_list:
             key = f"{bench}/{name}"
             if key in cases and cases[key] is None:
@@ -479,7 +509,7 @@ def rebuild_cases(
             cases[f"{bench}/{name}"] = prepared_files(
                 root, bench, name, hash_cache=hash_cache
             )
-        write_marker(marker, cases)
+        write_marker(marker, cases, recipe_sha256=signature)
 
 
 def selected_cases(
@@ -625,9 +655,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--json requires --list")
     if args.run and args.data_root is None:
         parser.error("--run requires --data-root")
-    data_root = (
-        args.data_root or Path(os.environ.get("NBB_DATA") or ROOT / "data")
-    ).resolve()
+    from nbb import paths  # noqa: PLC0415  # _hf_module sets the script path.
+
     benches = [args.run] if args.run else args.check or all_benches
     try:
         selection = list(selected_cases(recipes, benches, set(args.datasets or ())))
@@ -636,6 +665,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     valid = True
     for bench, recipe, rows, hf_names in selection:
         try:
+            data_root = (args.data_root or paths.data_dir(bench=bench)).resolve()
             if args.run:
                 rebuild_cases(bench, recipe, rows, data_root, hf_names=hf_names)
                 continue

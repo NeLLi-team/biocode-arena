@@ -1378,7 +1378,7 @@
   "readmapping": {
     "workflow_files": {
       "benches/readmapping/workflow/01_fetch.py": "f92cc060e17409701917a385f51bccb9bd37919b4226c47ceb1c36726e7b164b",
-      "benches/readmapping/workflow/02_prepare.py": "05ae25be15d5a2a0a45433e696b7bcca9441bbccaf7d4276af100c0e5b409cc4"
+      "benches/readmapping/workflow/02_prepare.py": "b71ee99b09d4517dffdbc57d3f7e1ecc33436f92aa7e4876780dd5c8adb3ec0c"
     },
     "datasets": {
       "dev/mini": {
@@ -1483,7 +1483,7 @@
   },
   "homology": {
     "workflow_files": {
-      "benches/homology/score.py": "f42858e46dc61286faf50f52f18a7ae2baa2187af6e1af5ef9d98f951119303f",
+      "benches/homology/score.py": "d4edefa0b4644d636ce67cdf18a02bb996e61e96d74d6509cd83f951816b4959",
       "benches/homology/workflow/01_fetch_prepare.py": "8ec21d8b39ece2f091b9973bb694c67858a8e48e81cf4ac4445d4ca0fc1bccf7",
       "benches/homology/workflow/_pilot_common.py": "566f42cf279327d67c4fbb2ca6022bbad8ce4da55a472965a6c7823e6e663eb3",
       "benches/homology/workflow/_pilot_audit.py": "55d6ab469b31ba257c3eb352272362153403c50408efb5c8bee2c9655c7df034",

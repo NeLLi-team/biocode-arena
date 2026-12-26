@@ -971,21 +971,21 @@ def write_truth(
     logger.info("truth: %d reads, %d ineligible", len(rows), int((~eligible).sum()))
 
 
-def record_offsets(path: Path) -> np.ndarray:
+def record_offsets(path: Path, data: bytes) -> np.ndarray:
     """Return the byte offset of every 4-line FASTQ record, then the file size.
 
     Raises:
         ValueError: The file does not hold whole 4-line records.
     """
+    if not data.endswith(b"\n"):
+        raise ValueError(f"{path} does not hold whole 4-line records")
     newlines: list[np.ndarray] = []
-    consumed = 0
-    with path.open("rb") as handle:
-        while chunk := handle.read(CHUNK_BYTES):
-            is_newline = np.frombuffer(chunk, dtype=np.uint8) == ord("\n")
-            newlines.append(np.flatnonzero(is_newline).astype(np.int64) + consumed)
-            consumed += len(chunk)
+    view = np.frombuffer(data, dtype=np.uint8)
+    for start in range(0, len(view), CHUNK_BYTES):
+        is_newline = view[start : start + CHUNK_BYTES] == ord("\n")
+        newlines.append(np.flatnonzero(is_newline) + start)
     ends = np.concatenate(newlines)
-    if len(ends) % FASTQ_LINES_PER_RECORD or ends[-1] + 1 != consumed:
+    if len(ends) % FASTQ_LINES_PER_RECORD:
         raise ValueError(f"{path} does not hold whole 4-line records")
     last_lines = ends[FASTQ_LINES_PER_RECORD - 1 :: FASTQ_LINES_PER_RECORD]
     return np.concatenate(([0], last_lines + 1))
@@ -1003,11 +1003,12 @@ def write_shuffled_fastq(
     Raises:
         ValueError: ``source`` does not hold the reads ``r1`` to ``r<n>`` in order.
     """
-    offsets = record_offsets(source)
+    # Read one mate sequentially. Random file-backed reads stall on shared disks.
+    data = source.read_bytes()
+    offsets = record_offsets(source, data)
     tail = "" if mate is None else f"/{mate}"
     if len(offsets) - 1 != len(order):
         raise ValueError(f"{source} has {len(offsets) - 1} records, want {len(order)}")
-    data = np.memmap(source, dtype=np.uint8, mode="r")
     partial = destination.with_name(destination.name + ".part")
     with (
         partial.open("wb") as raw,
@@ -1016,7 +1017,7 @@ def write_shuffled_fastq(
         ) as output,
     ):
         for new_id, old in enumerate(order.tolist(), start=1):
-            record = data[offsets[old] : offsets[old + 1]].tobytes()
+            record = data[offsets[old] : offsets[old + 1]]
             header_end = record.index(b"\n")
             if record[:header_end] != f"@{READ_PREFIX}{old + 1}{tail}".encode():
                 raise ValueError(f"{source}: record {old} is {record[:header_end]!r}")

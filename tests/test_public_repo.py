@@ -239,20 +239,23 @@ def test_no_private_website_manuscript_or_agent_leaks():
         "website/catalog.json",
         "website/standings.js",
     )
-    for path in ROOT.rglob("*"):
-        rel_parts = path.relative_to(ROOT).parts
-        if (
-            not path.is_file()
-            or ".git" in rel_parts
-            or ".pixi" in rel_parts
-            or rel_parts[:1] in {("data",), ("work",)}
-        ):
-            continue
-        if path.suffix in {".svg", ".lock", ".png", ".gz", ".tar"} or path == Path(__file__):
-            continue
-        text = path.read_text(encoding="utf-8", errors="ignore")
-        for token in forbidden:
-            assert token not in text, f"forbidden token {token!r} in {path.relative_to(ROOT)}"
-        assert "nelli-bio-bench" not in text, (
-            f"stale 'nelli-bio-bench' reference in {path.relative_to(ROOT)}"
-        )
+    # Prune before walking large installations on network filesystems.
+    for directory, subdirs, files in ROOT.walk():
+        skip = {".git", ".pixi"}
+        if directory == ROOT:
+            skip.update({"data", "work"})
+        subdirs[:] = [name for name in subdirs if name not in skip]
+        for name in files:
+            path = directory / name
+            if name in skip or path == Path(__file__) or not path.is_file():
+                continue
+            if path.suffix in {".svg", ".lock", ".png", ".gz", ".tar"}:
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            for token in forbidden:
+                assert token not in text, (
+                    f"forbidden token {token!r} in {path.relative_to(ROOT)}"
+                )
+            assert "nelli-bio-bench" not in text, (
+                f"stale 'nelli-bio-bench' reference in {path.relative_to(ROOT)}"
+            )

@@ -25,6 +25,7 @@ import argparse
 import json
 import math
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -34,6 +35,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
+from functools import cache
 from pathlib import Path
 
 THREAD_ENV_VARS = (
@@ -71,11 +73,36 @@ def _now() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
+def _available_cores() -> set[int]:
+    """Validate an optional taskset CPU list against the process allocation."""
+    allowed = os.sched_getaffinity(0)
+    override = os.environ.get("NBB_CORES")
+    if not override:
+        return allowed
+    selected: set[int] = set()
+    for item in override.split(","):
+        match = re.fullmatch(r"([0-9]+)(?:-([0-9]+)(?::([0-9]+))?)?", item)
+        if not match:
+            raise ValueError(f"invalid NBB_CORES entry {item!r}")
+        first = int(match[1])
+        last = int(match[2] or first)
+        step = int(match[3] or 1)
+        if first > last or step == 0:
+            raise ValueError(f"invalid NBB_CORES range {item!r}")
+        for cpu in range(first, last + 1, step):
+            if cpu not in allowed:
+                raise ValueError(f"NBB_CORES selects CPU {cpu} outside the allocation")
+            selected.add(cpu)
+    return selected
+
+
 def pick_cores(threads: int) -> str:
-    """Core range for taskset: NBB_CORES env override (lets two concurrent runs
-    use disjoint ranges), else allocated Slurm CPUs or the first local cores."""
-    # Local core range selection
-    return os.environ.get("NBB_CORES") or f"0-{threads - 1}"
+    """Select at most the class's CPU count from the allocated CPUs."""
+    cores = _available_cores()
+    override = os.environ.get("NBB_CORES")
+    if override and len(cores) <= threads:
+        return override
+    return ",".join(map(str, sorted(cores)[:threads]))
 
 
 def parse_class_option(value: str | None) -> "ResourceClass":
@@ -156,6 +183,9 @@ class ResourceClass:
             problems.append(f"cannot read {ctrl}: {e}")
         if shutil.which("taskset") is None:
             problems.append("taskset not found")
+        available = len(_available_cores())
+        if available < self.threads:
+            problems.append(f"{available} CPUs available, class needs {self.threads}")
         probe = _systemd_scope(["true"])
         try:
             p = subprocess.run(
@@ -417,6 +447,17 @@ def _systemd_scope(command: list[str]) -> list[str]:
     return ["systemd-run", "--user", "--scope", *properties, "--quiet", "--", *command]
 
 
+@cache
+def _warn_uncapped(problems: tuple[str, ...]) -> None:
+    """Report each distinct failure once while still probing every step."""
+    print(
+        "nbb: WARNING: running WITHOUT the memory cap. "
+        "Peak RSS can under-report process trees. " + "; ".join(problems),
+        file=sys.stderr,
+        flush=True,
+    )
+
+
 def run_capped(  # noqa: PLR0912, PLR0913, PLR0915  # retain the existing runner API and flow
     cmd: list[str],
     rc: ResourceClass,
@@ -477,9 +518,7 @@ def run_capped(  # noqa: PLR0912, PLR0913, PLR0915  # retain the existing runner
 
     inner = [sys.executable, "-m", "nbb.resources", "--inner", str(spec_path)]
     if problems:
-        print("nbb: WARNING: systemd-run/cgroup unavailable, running WITHOUT the memory cap "
-              "(peak RSS will under-report process trees): " + "; ".join(problems),
-              file=sys.stderr, flush=True)
+        _warn_uncapped(tuple(problems))
         argv = inner
     else:
         argv = _systemd_scope(inner)

@@ -4,7 +4,10 @@ import os
 import re
 import shutil
 import subprocess
+from functools import cache
 from pathlib import Path
+
+from .paths import ROOT
 
 NVIDIA_GPU_INFO = Path("/proc/driver/nvidia/gpus")
 SANDBOX_AGENT_ENV = "/opt/nbb-agent-env"
@@ -14,6 +17,7 @@ SANDBOX_RUNTIME_ROOT = "/nbb-runtime"
 RESERVED_DIR = ".nbb"
 
 SYSTEM_BWRAP = Path("/usr/bin/bwrap")
+PIXI_BWRAP = ROOT / ".pixi/envs/default/bin/bwrap"
 BWRAP_PROBE_TIMEOUT_S = 10
 
 BWRAP_ARGS = [
@@ -41,19 +45,24 @@ BWRAP_ARGS = [
 ]
 
 
+@cache
+def _default_bwrap(system: Path, bundled: Path) -> str:
+    """Probe once per process, even for panels with thousands of sandboxes."""
+    if not bundled.is_file():
+        return str(system) if system.exists() else "bwrap"
+    if system.is_file() and probe_bwrap(str(system)) is None:
+        return str(system)
+    return str(bundled)
+
+
 def bwrap_path() -> str:
-    """Return the bubblewrap binary configured via NBB_BWRAP, /usr/bin/bwrap, or PATH."""
-    chosen = os.environ.get("NBB_BWRAP")
-    if chosen:
-        return chosen
-    if SYSTEM_BWRAP.exists():
-        return str(SYSTEM_BWRAP)
-    return "bwrap"
+    """Honor the explicit binary even if its sandbox probe fails."""
+    return os.environ.get("NBB_BWRAP") or _default_bwrap(SYSTEM_BWRAP, PIXI_BWRAP)
 
 
-def bwrap_base() -> list[str]:
+def bwrap_base(binary: str | None = None) -> list[str]:
     """Return the base empty-root bubblewrap command and flags."""
-    argv = [bwrap_path(), *BWRAP_ARGS]
+    argv = [binary or bwrap_path(), *BWRAP_ARGS]
     for name in ("awk", "which"):
         command = Path("/usr/bin") / name
         if not command.is_symlink():
@@ -65,9 +74,9 @@ def bwrap_base() -> list[str]:
     return argv
 
 
-def sandbox_base() -> list[str]:
+def sandbox_base(binary: str | None = None) -> list[str]:
     """Return bwrap flags with cleared environment and private empty /tmp."""
-    return [*bwrap_base(), "--clearenv", "--tmpfs", "/tmp"]
+    return [*bwrap_base(binary), "--clearenv", "--tmpfs", "/tmp"]
 
 
 def build_compiler_args(agent_env: Path) -> list[str]:
@@ -98,9 +107,9 @@ def mount_inventory(argv: list[str]) -> list[dict]:
     return mounts
 
 
-def probe_bwrap() -> str | None:
+def probe_bwrap(binary: str | None = None) -> str | None:
     """Verify bubblewrap can launch /usr/bin/true inside sandbox_base()."""
-    argv = [*sandbox_base(), "/usr/bin/true"]
+    argv = [*sandbox_base(binary), "/usr/bin/true"]
     try:
         done = subprocess.run(
             argv,

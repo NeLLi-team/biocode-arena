@@ -26,7 +26,7 @@ def results_dir(root: Path | None = None) -> Path:
 
 
 def data_dir(root: Path | None = None, *, bench: str | None = None) -> Path:
-    """Return a benchmark's data root: NBB_DATA, site config, or <root>/data.
+    """Find data via NBB_DATA, site config or <root>/data/<bench>.
 
     NBB_DATA_CONFIG selects a TOML file with schema_version = 1 and
     [benchmarks.<name>].data_root entries. Relative roots are relative to that
@@ -40,7 +40,8 @@ def data_dir(root: Path | None = None, *, bench: str | None = None) -> Path:
         return Path(env)
     config_name = os.environ.get("NBB_DATA_CONFIG")
     if not config_name:
-        return (root or ROOT) / "data"
+        base = (root or ROOT) / "data"
+        return base / bench if bench else base
     config_path = Path(config_name).expanduser().resolve()
     return configured_data_dir(config_path, bench)
 
@@ -64,10 +65,14 @@ def configured_data_dir(config_path: Path, bench: str | None) -> Path:
         raise ValueError(f"unsupported dataset config schema: {config_path}")
     if bench is None:
         raise ValueError("a benchmark name is required with NBB_DATA_CONFIG")
-    entry = config.get("benchmarks", {}).get(bench, {})
-    value = entry.get("data_root")
+    sections = config.get("benchmarks", {})
+    entry = sections.get(bench, {}) if isinstance(sections, dict) else None
+    value = entry.get("data_root") if isinstance(entry, dict) else None
     if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"no data_root for benchmark {bench!r} in {config_path}")
+        raise ValueError(
+            f"no data_root for benchmark {bench!r} in {config_path}. "
+            f"Set data_root under [benchmarks.{bench}]"
+        )
     localenv.load()
     expanded = os.path.expandvars(value)
     if "$" in expanded:
@@ -76,6 +81,12 @@ def configured_data_dir(config_path: Path, bench: str | None) -> Path:
         )
     path = Path(expanded).expanduser()
     return path if path.is_absolute() else (config_path.parent / path).resolve()
+
+
+def has_python(prefix: Path) -> bool:
+    """Pixi creates the prefix before installing the environment's Python."""
+    python = prefix / "bin/python"
+    return python.is_file() and os.access(python, os.X_OK)
 
 
 def bench_env_bin(repo: Path, env: str, *, cpu: bool) -> Path:

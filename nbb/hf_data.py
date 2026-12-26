@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from collections.abc import Sequence
@@ -178,21 +179,6 @@ def resolve_url(repo_id: str, commit: str, repo_path: str) -> str:
     return f"{base}/{repo_id}/resolve/{checked_commit}/{rel}"
 
 
-def _last_http_status(headers_path: Path) -> int | None:
-    """Parse the final HTTP status code from curl's dumped response headers."""
-    if not headers_path.is_file():
-        return None
-    status: int | None = None
-    for line in headers_path.read_text(
-        encoding="latin-1", errors="ignore"
-    ).splitlines():
-        if line.upper().startswith("HTTP/"):
-            parts = line.split()
-            if len(parts) >= 2 and parts[1].isdigit():
-                status = int(parts[1])
-    return status
-
-
 def _retry_after_seconds(headers_path: Path, stalls: int) -> float:
     """Parse Retry-After header when present, otherwise use exponential backoff."""
     if headers_path.is_file():
@@ -238,8 +224,8 @@ def _promote_finished_part(
     return False
 
 
-def _curl_resume_once(url: str, part: Path, headers_path: Path) -> int:
-    """Invoke curl once with resume and stall timeout; return its exit code."""
+def _curl_resume_once(url: str, part: Path, headers_path: Path) -> tuple[int, int]:
+    """Return curl's exit code and final HTTP status, or zero for no response."""
     headers_path.unlink(missing_ok=True)
     proc = subprocess.run(
         [
@@ -255,16 +241,21 @@ def _curl_resume_once(url: str, part: Path, headers_path: Path) -> int:
             "120",
             "-A",
             USER_AGENT,
-            "-sS",
+            "--progress-bar" if sys.stderr.isatty() else "-sS",
             "-D",
             str(headers_path),
+            # With -f, older curl omits the headers of the failing response.
+            "--write-out",
+            "%{http_code}",
             "-o",
             str(part),
             url,
         ],
+        stdout=subprocess.PIPE,
         check=False,
     )
-    return proc.returncode
+    status = proc.stdout.strip()
+    return proc.returncode, int(status) if status.isdigit() else 0
 
 
 def _download_with_resume(
@@ -274,7 +265,7 @@ def _download_with_resume(
     stalls = 0
     for _ in range(MAX_ATTEMPTS):
         before = part.stat().st_size if part.is_file() else 0
-        rc = _curl_resume_once(url, part, headers_path)
+        rc, status = _curl_resume_once(url, part, headers_path)
         after = part.stat().st_size if part.is_file() else 0
         if after == expected_bytes:
             return
@@ -283,9 +274,7 @@ def _download_with_resume(
             raise ValueError(
                 f"{url}: downloaded {after} bytes, expected {expected_bytes} bytes"
             )
-        status = _last_http_status(headers_path)
         if status in _PERMANENT_HTTP:
-            part.unlink(missing_ok=True)
             raise ValueError(f"permanent HTTP {status} downloading {url}")
         if rc == 33 or status == 416 or after > expected_bytes:
             part.unlink(missing_ok=True)
@@ -297,19 +286,24 @@ def _download_with_resume(
             stalls += 1
             if stalls >= MAX_STALLS:
                 raise ValueError(
-                    f"failed to download {url} after {MAX_STALLS} stalled attempts"
+                    f"{label} stalled after {MAX_STALLS} attempts "
+                    f"({after}/{expected_bytes} bytes). Keep {part} and rerun."
                 )
             delay = _retry_after_seconds(headers_path, stalls)
         logger.warning(
-            "Retrying %s (%d/%d bytes, exit %d) in %.0fs",
+            "Retrying %s (%d/%d bytes, curl %d, HTTP %03d) in %.0fs",
             label,
             after,
             expected_bytes,
             rc,
+            status,
             delay,
         )
         time.sleep(delay)
-    raise ValueError(f"failed to download {url} after {MAX_ATTEMPTS} resume attempts")
+    raise ValueError(
+        f"{label} stopped after {MAX_ATTEMPTS} attempts "
+        f"({after}/{expected_bytes} bytes). Keep {part} and rerun."
+    )
 
 
 def download_object(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -136,11 +137,9 @@ def test_download_retries_with_retry_after_and_rejects_bad_hash(
     payload = b"valid-bytes"
     sha = hashlib.sha256(payload).hexdigest()
 
-    class _Proc:
-        def __init__(self, rc: int) -> None:
-            self.returncode = rc
-
-    def fake_run(cmd: list[str], *, check: bool) -> _Proc:
+    def fake_run(
+        cmd: list[str], *, check: bool, stdout: int
+    ) -> subprocess.CompletedProcess[bytes]:
         nonlocal attempts
         assert not check
         attempts += 1
@@ -148,9 +147,9 @@ def test_download_retries_with_retry_after_and_rejects_bad_hash(
         out = Path(cmd[cmd.index("-o") + 1])
         if attempts == 1:
             hdr.write_text("HTTP/2 429\r\nRetry-After: 7\r\n\r\n", encoding="latin-1")
-            return _Proc(22)
+            return subprocess.CompletedProcess(cmd, 22, stdout=b"429")
         out.write_bytes(payload)
-        return _Proc(0)
+        return subprocess.CompletedProcess(cmd, 0, stdout=b"200")
 
     monkeypatch.setattr(hf_data.subprocess, "run", fake_run)
     monkeypatch.setattr(hf_data.time, "sleep", sleeps.append)
@@ -234,18 +233,18 @@ def test_download_progress_resets_stalls_and_404_fails_fast(
     chunks = [payload[i : i + 2] for i in range(0, len(payload), 2)]
     calls = 0
 
-    class _Proc:
-        def __init__(self, rc: int) -> None:
-            self.returncode = rc
-
-    def chunked_curl(cmd: list[str], *, check: bool) -> _Proc:
+    def chunked_curl(
+        cmd: list[str], *, check: bool, stdout: int
+    ) -> subprocess.CompletedProcess[bytes]:
         nonlocal calls
         assert not check
         out = Path(cmd[cmd.index("-o") + 1])
         existing = out.read_bytes() if out.is_file() else b""
         out.write_bytes(existing + chunks[calls])
         calls += 1
-        return _Proc(0 if calls == len(chunks) else 56)
+        return subprocess.CompletedProcess(
+            cmd, 0 if calls == len(chunks) else 56, stdout=b"206"
+        )
 
     monkeypatch.setattr(hf_data.subprocess, "run", chunked_curl)
     monkeypatch.setattr(hf_data.time, "sleep", sleeps.append)
@@ -257,17 +256,69 @@ def test_download_progress_resets_stalls_and_404_fails_fast(
 
     not_found_calls = 0
 
-    def not_found_curl(cmd: list[str], *, check: bool) -> _Proc:
+    def not_found_curl(
+        cmd: list[str], *, check: bool, stdout: int
+    ) -> subprocess.CompletedProcess[bytes]:
         nonlocal not_found_calls
         not_found_calls += 1
         hdr = Path(cmd[cmd.index("-D") + 1])
         hdr.write_text("HTTP/2 404\r\n\r\n", encoding="latin-1")
-        return _Proc(22)
+        return subprocess.CompletedProcess(cmd, 22, stdout=b"404")
 
     monkeypatch.setattr(hf_data.subprocess, "run", not_found_curl)
     with pytest.raises(ValueError, match="permanent HTTP 404"):
         hf_data.download_object("https://example.test/missing", tmp_path / "x", 10, sha)
     assert not_found_calls == 1
+
+
+def test_curl_missing_headers_still_reports_final_status(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Old curl with --fail may dump only a redirect before the final 404."""
+    part = tmp_path / "obj.part"
+    part.write_bytes(b"saved")
+
+    def failed_request(
+        cmd: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[bytes]:
+        headers = Path(cmd[cmd.index("-D") + 1])
+        headers.write_bytes(b"HTTP/1.1 302 Found\r\n\r\n")
+        status = b"404" if "%{http_code}" in cmd else b""
+        return subprocess.CompletedProcess(cmd, 22, stdout=status)
+
+    monkeypatch.setattr(hf_data.subprocess, "run", failed_request)
+    monkeypatch.setattr(hf_data, "MAX_STALLS", 1)
+    with pytest.raises(ValueError, match="permanent HTTP 404"):
+        hf_data.download_object(
+            "https://example.test/obj", tmp_path / "obj", 10, "0" * 64
+        )
+    assert part.read_bytes() == b"saved"
+
+
+def test_stalled_transfer_reports_how_to_resume(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Report retained bytes and resume the saved part on the next install."""
+    target = tmp_path / "example.fastq.gz"
+    part = target.with_suffix(".gz.part")
+    part.write_bytes(b"abc")
+    sha = hashlib.sha256(b"abcdef").hexdigest()
+    url = "https://example.test/example.fastq.gz"
+    monkeypatch.setattr(hf_data, "MAX_STALLS", 1)
+    monkeypatch.setattr(hf_data, "_curl_resume_once", lambda *args: (28, 0))
+    with pytest.raises(ValueError, match=r"3/6 bytes.*rerun"):
+        hf_data.download_object(url, target, 6, sha)
+    assert part.read_bytes() == b"abc"
+
+    def resume(url: str, path: Path, headers: Path) -> tuple[int, int]:
+        assert path == part
+        with path.open("ab") as stream:
+            stream.write(b"def")
+        return 0, 206
+
+    monkeypatch.setattr(hf_data, "_curl_resume_once", resume)
+    hf_data.download_object(url, target, 6, sha)
+    assert target.read_bytes() == b"abcdef"
 
 
 def test_manifest_runtime_validation_and_verify_mismatch(
@@ -357,19 +408,17 @@ def test_wrong_size_completed_download_fails_fast(
     expected = b"expected-16bytes"
     sha = hashlib.sha256(expected).hexdigest()
 
-    class _Proc:
-        def __init__(self, rc: int) -> None:
-            self.returncode = rc
-
     for wrong in (b"short", b"much-longer-than-expected-payload"):
         calls = 0
 
-        def wrong_curl(cmd: list[str], *, check: bool, body: bytes = wrong) -> _Proc:
+        def wrong_curl(
+            cmd: list[str], *, check: bool, stdout: int, body: bytes = wrong
+        ) -> subprocess.CompletedProcess[bytes]:
             nonlocal calls
             assert not check
             calls += 1
             Path(cmd[cmd.index("-o") + 1]).write_bytes(body)
-            return _Proc(0)
+            return subprocess.CompletedProcess(cmd, 0, stdout=b"200")
 
         monkeypatch.setattr(hf_data.subprocess, "run", wrong_curl)
         monkeypatch.setattr(hf_data.time, "sleep", lambda _s: None)
@@ -391,11 +440,9 @@ def test_transient_http_403_retries_without_discarding_part(
     dest = tmp_path / "reads.fastq.gz"
     calls = 0
 
-    class _Proc:
-        def __init__(self, rc: int) -> None:
-            self.returncode = rc
-
-    def flaky_curl(cmd: list[str], *, check: bool) -> _Proc:
+    def flaky_curl(
+        cmd: list[str], *, check: bool, stdout: int
+    ) -> subprocess.CompletedProcess[bytes]:
         nonlocal calls
         assert not check
         calls += 1
@@ -404,14 +451,14 @@ def test_transient_http_403_retries_without_discarding_part(
         if calls == 1:
             out.write_bytes(payload[:6])
             headers.write_text("HTTP/1.1 200 OK\r\n", encoding="ascii")
-            return _Proc(56)
+            return subprocess.CompletedProcess(cmd, 56, stdout=b"200")
         if calls == 2:
             headers.write_text("HTTP/1.1 403 Forbidden\r\n", encoding="ascii")
-            return _Proc(22)
+            return subprocess.CompletedProcess(cmd, 22, stdout=b"403")
         assert out.read_bytes() == payload[:6]
         out.write_bytes(payload)
         headers.write_text("HTTP/1.1 206 Partial Content\r\n", encoding="ascii")
-        return _Proc(0)
+        return subprocess.CompletedProcess(cmd, 0, stdout=b"200")
 
     monkeypatch.setattr(hf_data.subprocess, "run", flaky_curl)
     monkeypatch.setattr(hf_data.time, "sleep", lambda _s: None)

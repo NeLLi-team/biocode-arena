@@ -1,4 +1,4 @@
-"""Plan, install and verify the public subset of one Arena category."""
+"""Plan, install and verify public Arena datasets."""
 
 import argparse
 import gzip
@@ -6,15 +6,13 @@ import os
 import subprocess
 import sys
 import tarfile
-from collections.abc import Generator
-from contextlib import contextmanager
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from kit.recipes import rebuild
 
 from . import datamap, distribution, hf_data, runner, selfscore
-from .cli import _human_size
 from .paths import ROOT, data_dir
 
 
@@ -271,7 +269,11 @@ def check_evaluator(
 def install(panel: Panel, root: Path) -> None:
     """Run the verified upstream/HF installer for one category."""
     source_label, size = panel.transfer()
-    print(f"Installing {panel.bench} ({source_label}, {_human_size(size)})", flush=True)
+    print(
+        f"Installing {panel.bench} in {root} "
+        f"({source_label}, {hf_data.human_size(size)})",
+        flush=True,
+    )
     env_name = panel.config["bench"]["env"] if panel.rows else "default"
     subprocess.run(
         [
@@ -313,15 +315,23 @@ def show_table(selection: list[Panel]) -> None:
         label = f"`{pin}`" if panel.available else "Pending"
         print(
             f"| `{panel.bench}` | {version} | {source} | {label} | "
-            f"{_human_size(size)} | {panel.coverage} |"
+            f"{hf_data.human_size(size)} | {panel.coverage} |"
         )
 
 
-def check_panel(panel: Panel, args: argparse.Namespace) -> None:
+def _elapsed(start: float) -> str:
+    """Format a completed transfer or check, including hours for long installs."""
+    minutes, seconds = divmod(round(time.monotonic() - start), 60)
+    hours, minutes = divmod(minutes, 60)
+    prefix = f"{hours}h " if hours else ""
+    return f"{prefix}{minutes}m {seconds:02d}s"
+
+
+def check_panel(panel: Panel, root: Path, *, action: str) -> None:
     """Check a dedicated root before any writes and verify the installed data."""
+    start = time.monotonic()
     if not panel.available:
         raise ValueError(f"upstream recipe for {panel.bench} is pending")
-    root = data_dir(bench=panel.bench).resolve()
     rebuild.check_operator_overlap(root)
     marker = (root / rebuild.MARKER).is_file()
     manifests = root / ".nbb/manifests"
@@ -330,7 +340,7 @@ def check_panel(panel: Panel, args: argparse.Namespace) -> None:
             f"old prepared bundle at {root}; remove it or pass a fresh --output "
             f"directory to nbb data install {panel.bench}"
         )
-    if args.action == "verify" and not marker:
+    if action == "verify" and not marker:
         raise ValueError(
             f"no installed data at {root}. Run nbb data install {panel.bench}"
         )
@@ -338,7 +348,7 @@ def check_panel(panel: Panel, args: argparse.Namespace) -> None:
         raise ValueError(
             f"no such public source for {panel.bench}. Run nbb data list {panel.bench}"
         )
-    if args.action == "install":
+    if action == "install":
         install(panel, root)
     rebuild.validate_destination(root)
     if not rebuild.check_cases(
@@ -355,45 +365,28 @@ def check_panel(panel: Panel, args: argparse.Namespace) -> None:
     source_label, _ = panel.transfer()
     print(
         f"{panel.bench} verified {panel.coverage} ranked IDs "
-        f"({source_label.lower()}, local receipt)"
+        f"({source_label.lower()}, local receipt) in {_elapsed(start)}",
+        flush=True,
     )
-
-
-@contextmanager
-def _scoped_nbb_data(target: Path | None) -> Generator[None]:
-    """Temporarily pin NBB_DATA to target when installing multiple categories."""
-    if target is None:
-        yield
-        return
-    previous = os.environ.get("NBB_DATA")
-    os.environ["NBB_DATA"] = str(target)
-    try:
-        yield
-    finally:
-        if previous is None:
-            os.environ.pop("NBB_DATA", None)
-        else:
-            os.environ["NBB_DATA"] = previous
-
-
-def _target_root(bench: str, count: int, output: Path | None) -> Path | None:
-    if output is not None:
-        return output.expanduser().resolve() / bench
-    if count > 1:
-        return data_dir(bench=None).resolve() / bench
-    return None
 
 
 def _select_panels(args: argparse.Namespace) -> tuple[str, list[Panel]]:
     """Resolve and validate requested categories for install or verify."""
-    raw_categories = getattr(args, "categories", None)
-    if raw_categories is None:
-        single = getattr(args, "category", None)
-        raw_categories = [single] if single else []
-    categories = list(dict.fromkeys(raw_categories))
+    categories = list(dict.fromkeys(args.categories))
     if not categories:
         raise ValueError("select one or more categories, or run nbb data list")
-    selected = [panels(cat)[0] for cat in categories]
+    if "all" in categories and len(categories) != 1:
+        raise ValueError("use 'all' alone or name individual categories")
+    selected = (
+        panels(None)
+        if categories == ["all"]
+        else [panels(cat)[0] for cat in categories]
+    )
+    if len(selected) > 1 and args.output is None and os.environ.get("NBB_DATA"):
+        raise ValueError(
+            "NBB_DATA selects a single category. Unset it or pass --output DIR "
+            "for multiple categories."
+        )
     for panel in selected:
         if not panel.available:
             raise ValueError(
@@ -413,15 +406,33 @@ def run(args: argparse.Namespace) -> int:
             show_table(selection)
             if category:
                 describe(selection[0])
+            else:
+                total = sum(panel.transfer()[1] for panel in selection)
+                print(f"Total source download: {hf_data.human_size(total)}")
             return 0
 
+        start = time.monotonic()
         label, selected = _select_panels(args)
-        output = getattr(args, "output", None)
-        for panel in selected:
+        output = args.output
+        roots = {
+            panel.bench: (
+                output.expanduser() / panel.bench
+                if output
+                else data_dir(bench=panel.bench)
+            ).resolve()
+            for panel in selected
+        }
+        for index, panel in enumerate(selected, start=1):
             label = panel.bench
-            target = _target_root(panel.bench, len(selected), output)
-            with _scoped_nbb_data(target):
-                check_panel(panel, args)
+            if len(selected) > 1:
+                print(f"[{index}/{len(selected)}] {label}", flush=True)
+            check_panel(panel, roots[label], action=args.action)
+        if len(selected) > 1:
+            count = sum(len(panel.available) for panel in selected)
+            print(
+                f"Verified {count} ranked datasets across {len(selected)} categories "
+                f"in {_elapsed(start)}"
+            )
     except (
         ValueError,
         OSError,

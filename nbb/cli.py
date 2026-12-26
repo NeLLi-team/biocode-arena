@@ -35,6 +35,7 @@ from .paths import (
     EXIT_SETUP,
     ROOT,
     data_dir,
+    has_python,
     resolve_record_path,
     work_dir,
 )
@@ -330,23 +331,19 @@ def cmd_data(args: argparse.Namespace) -> int:
     return public_data.run(args)
 
 
-
-
-def cmd_baseline(args) -> int:
+def cmd_baseline(args: argparse.Namespace) -> int:
+    """Avoid launching tools whose measurements the runner cannot save."""
+    if not args.record_policy_excluded:
+        try:
+            problems = parse_class_option(args.class_).check()
+        except ValueError as error:
+            return _fail(str(error))
+        if problems:
+            return _fail(
+                f"baseline requires enforced resources. Run nbb doctor {args.bench}. "
+                + "; ".join(problems)
+            )
     return runner.baseline(args) or 0
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 def _run_dev_set(
@@ -786,7 +783,7 @@ def _check_setup(args: argparse.Namespace, tool_dir: Path) -> str | None:
         ),
         (not bench_toml.is_file(), f"no bench config: {bench_toml}"),
         (
-            not runner.AGENT_ENV_DIR.is_dir(),
+            not has_python(runner.AGENT_ENV_DIR),
             (
                 f"agent env missing: {runner.AGENT_ENV_DIR}"
                 f" (pixi install --locked -e {runner.AGENT_ENV_DIR.name})"
@@ -823,7 +820,10 @@ def cmd_check(args: argparse.Namespace) -> int:
     one is not, 2 when the check cannot start (a setup problem of the host).
     """
     tool_dir = Path(args.tool_dir).resolve()
-    problem = _check_setup(args, tool_dir)
+    try:
+        problem = _check_setup(args, tool_dir)
+    except (OSError, ValueError) as error:
+        return _setup_error(args, str(error))
     if problem is not None:
         return _setup_error(args, problem)
     with (ROOT / "benches" / args.bench / "bench.toml").open("rb") as fh:
@@ -836,7 +836,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         )
         core_classes = (
             _policy_core_classes(args.bench, core_names)
-            if args.core and args.class_ is None
+            if core_names and args.class_ is None
             else {}
         )
     except capabilities.ConfigurationHoldError as exc:
@@ -851,9 +851,10 @@ def cmd_check(args: argparse.Namespace) -> int:
     if args.report and (rc.gpu_model or rc.gpu_uuid):
         _setup_error(args, "configuration hold: submission reports require a CPU class")
         return capabilities.EXIT_CONFIGURATION_HOLD
-    unenforceable = _unenforceable(
-        [rc, *(core_classes.get(name, rc) for name in core_names)]
-    )
+    try:
+        unenforceable = _unenforceable([rc, *core_classes.values()])
+    except ValueError as error:
+        return _setup_error(args, str(error))
     if unenforceable and not args.unenforced:
         return _setup_error(
             args, "cannot enforce resources: " + "; ".join(unenforceable)
@@ -1191,16 +1192,16 @@ def _doctor_env_status(
     """Return `(env_ok, detail)` checking category and required scorer envs."""
     envs_dir = ROOT / ".pixi" / "envs"
     if bench_name == "binning":
-        if (envs_dir / env).is_dir():
+        if has_python(envs_dir / env):
             return True, "env installed"
-        if (envs_dir / "binning-cpu").is_dir():
+        if has_python(envs_dir / "binning-cpu"):
             return True, "env installed (binning-cpu)"
         recommended = env if has_cuda else "binning-cpu"
         return False, f"env missing: pixi install --locked -e {recommended}"
     required = (
         (env, "variantcalling-happy") if bench_name == "variantcalling" else (env,)
     )
-    missing = [name for name in required if not (envs_dir / name).is_dir()]
+    missing = [name for name in required if not has_python(envs_dir / name)]
     if not missing:
         return True, "env installed"
     flags = " ".join(f"-e {name}" for name in missing)
@@ -1208,22 +1209,35 @@ def _doctor_env_status(
 
 
 def cmd_doctor(args) -> int:
-    """Report what this machine can enforce and which benches are ready to run.
-
-    The enforcement probes reuse ResourceClass.check(). A bench's data is
-    ready when its pinned bundle is installed and verified, when its processed
-    datasets for this host are on disk, or when every raw source pin in
-    bench.toml is present (size only; `nbb fetch <bench> --check` hashes).
-    """
+    """Check local prerequisites and, by default, resource enforcement."""
     import ctypes
 
     def line(name, ok, detail=""):
         print(f"{'ok' if ok else 'absent':8s} {name}" + (f" ({detail})" if detail else ""))
 
-    resource = ResourceClass.parse(f"8c-64g@{socket.gethostname()}")
-    problems = resource.check()
+    resource = parse_class_option(None)
+    policy_path = ROOT / "config" / "policy.yaml"
+    policy_tiers: list[str] | None = None
+    host_cpu_by_bench: dict[str, set[str]] = {}
+    if policy_path.is_file():
+        policy_tiers = selfscore.read_core_tiers(policy_path)
+        for entry in selfscore.read_evaluation_settings(policy_path):
+            bench = entry["bench"]
+            if entry.get("gpu") is not None or (args.bench and bench != args.bench):
+                continue
+            resource.threads = max(resource.threads, entry["threads"])
+            if entry.get("host") == resource.host:
+                host_cpu_by_bench.setdefault(bench, set()).add(entry["dataset"])
+
+    try:
+        problems = resource.check()
+    except ValueError as error:
+        line("CPU selection", False, str(error))
+        return EXIT_SETUP
+    taskset = shutil.which("taskset")
+    line("taskset", bool(taskset), taskset or "install util-linux")
     line(
-        "systemd user scope, memory delegation, taskset",
+        f"systemd user scope, memory delegation and {resource.threads} CPUs",
         not problems,
         "; ".join(problems),
     )
@@ -1241,42 +1255,26 @@ def cmd_doctor(args) -> int:
                 ]
         except (OSError, subprocess.TimeoutExpired):
             pass
-    line("nvidia-smi", bool(gpus), ", ".join(gpus) or "no GPU listed")
+    line("nvidia-smi (optional for CPU runs)", bool(gpus), ", ".join(gpus))
     try:
         cuda = ctypes.CDLL("libcuda.so.1").cuInit(0) == 0
     except OSError:
         cuda = False
-    line("CUDA driver (libcuda.so.1 cuInit)", cuda)
+    line("CUDA driver (optional for CPU runs)", cuda)
     bwrap, failure = sandbox.bwrap_path(), sandbox.probe_bwrap()
     line(
         "bubblewrap sandbox",
         failure is None,
         bwrap
         if failure is None
-        else (
-            f"{bwrap}: {failure}; set NBB_BWRAP to a newer bwrap, for example "
-            f"{ROOT / '.pixi' / 'envs' / 'default' / 'bin' / 'bwrap'}, "
-            "or allow unprivileged user namespaces"
-        ),
+        else (f"{bwrap}: {failure}. Check NBB_BWRAP and user namespace permissions"),
     )
+    agent_ok = has_python(runner.AGENT_ENV_DIR)
     line(
         f"agent env (pixi install --locked -e {runner.AGENT_ENV_DIR.name})",
-        runner.AGENT_ENV_DIR.is_dir(),
+        agent_ok,
         str(runner.AGENT_ENV_DIR),
     )
-
-
-    hostname = socket.gethostname()
-    policy_path = ROOT / "config" / "policy.yaml"
-    policy_tiers: list[str] | None = None
-    host_cpu_by_bench: dict[str, set[str]] = {}
-    if policy_path.is_file():
-        policy_tiers = selfscore.read_core_tiers(policy_path)
-        for entry in selfscore.read_evaluation_settings(policy_path):
-            if entry.get("gpu") is None and entry.get("host") == hostname:
-                host_cpu_by_bench.setdefault(entry["bench"], set()).add(
-                    entry["dataset"]
-                )
 
     ready, total = 0, 0
     for bench_toml in sorted(ROOT.glob("benches/*/bench.toml")):
@@ -1287,14 +1285,16 @@ def cmd_doctor(args) -> int:
             config = tomllib.load(fh)
         env = config["bench"]["env"]
         env_ok, env_text = _doctor_env_status(bench_name, env, has_cuda=cuda)
-        data_root = data_dir(bench=bench_name)
-        data_ok, data_text = _doctor_data_status(
-            bench_name,
-            config,
-            data_root,
-            policy_tiers=policy_tiers,
-            host_cpu_datasets=host_cpu_by_bench.get(bench_name),
-        )
+        try:
+            data_ok, data_text = _doctor_data_status(
+                bench_name,
+                config,
+                data_dir(bench=bench_name),
+                policy_tiers=policy_tiers,
+                host_cpu_datasets=host_cpu_by_bench.get(bench_name),
+            )
+        except (OSError, ValueError) as error:
+            data_ok, data_text = False, str(error)
         total += 1
         ready += env_ok and data_ok
         line(
@@ -1302,18 +1302,18 @@ def cmd_doctor(args) -> int:
             env_ok and data_ok,
             f"{env_text}, {data_text}",
         )
-    enforce = enforce and failure is None
-    verdict = (
-        "ready to enforce resource classes"
-        if enforce
-        else "CANNOT enforce resource classes"
-    )
+    local_ok = bool(taskset) and failure is None and agent_ok and ready == total > 0
+    if not local_ok:
+        verdict = "missing local prerequisites"
+    elif enforce:
+        verdict = "ready to enforce resource classes"
+    elif args.unenforced:
+        verdict = "ready for local checks without enforced resource classes"
+    else:
+        verdict = "CANNOT enforce resource classes"
+        print("For local testing only, add --unenforced to nbb doctor and nbb check.")
     print(f"doctor verdict: {verdict}; {ready}/{total} benches have their env and data")
-    return 0 if enforce else 2
-
-
-
-
+    return 0 if local_ok and (enforce or args.unenforced) else EXIT_SETUP
 
 
 _UPSTREAM = re.compile(r"(https://[^@\s]+)@([0-9a-f]{40})(?::(.+))?")
@@ -1487,7 +1487,12 @@ def main(argv=None):
     listing = modes.add_parser("list", help="show coverage and transfer sizes offline")
     listing.add_argument("category", nargs="?")
     install = modes.add_parser("install", help="install one or more benchmark categories and verify them")
-    install.add_argument("categories", nargs="+", metavar="CATEGORY")
+    install.add_argument(
+        "categories",
+        nargs="+",
+        metavar="CATEGORY",
+        help="one or more category names, or 'all' for every category",
+    )
     install.add_argument(
         "--output",
         type=Path,
@@ -1496,7 +1501,12 @@ def main(argv=None):
     verify = modes.add_parser(
         "verify", help="check installed data offline without running tools"
     )
-    verify.add_argument("categories", nargs="+", metavar="CATEGORY")
+    verify.add_argument(
+        "categories",
+        nargs="+",
+        metavar="CATEGORY",
+        help="one or more category names, or 'all' for every category",
+    )
     verify.add_argument(
         "--output",
         type=Path,
@@ -1540,7 +1550,11 @@ def main(argv=None):
     )
     p.add_argument("bench")
     p.add_argument("tool_dir", metavar="TOOL_DIR")
-    p.add_argument("--class", dest="class_", help="resource class to enforce (default 8c-64g@<this host>)")
+    p.add_argument(
+        "--class",
+        dest="class_",
+        help="override the default 8c-64g dev class and per-dataset ranked CPU classes",
+    )
     p.add_argument(
         "--core",
         action="store_true",
@@ -1595,6 +1609,11 @@ def main(argv=None):
     categories = sorted(path.parent.name for path in ROOT.glob("benches/*/bench.toml"))
     p = sub.add_parser("doctor", help="check bubblewrap, cgroup limits, environments, and data")
     p.add_argument("bench", nargs="?", choices=categories)
+    p.add_argument(
+        "--unenforced",
+        action="store_true",
+        help="allow missing resource controls but still require the sandbox",
+    )
     p.set_defaults(func=cmd_doctor)
 
     args = parser.parse_args(argv)

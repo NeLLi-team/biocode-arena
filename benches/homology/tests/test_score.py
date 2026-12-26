@@ -38,6 +38,23 @@ oracle_ceilings = _MOD.oracle_ceilings
 HEADER = ("id", "families", "superfamilies", "folds", "kind", "accession")
 
 
+def test_empty_decoy_rows_share_storage(tmp_path: Path) -> None:
+    """Millions of unlabelled decoys need only one immutable row value."""
+    path = tmp_path / "truth.tsv"
+    header = "\t".join(HEADER) + "\n"
+    path.write_text(
+        header + "a\t\t\t\tdecoy\t\nb\t\t\t\tdecoy\t\nc\t\t\t\tdecoy\tACC\n"
+    )
+    meta = _MOD.TruthMeta(4000, ".0", {})
+    rows = _MOD.read_truth(path, meta)
+    assert rows["a"] is rows["b"]
+    assert rows["a"].accession == ""
+    assert rows["c"].accession == "ACC"
+    path.write_text(header + "a\tfamily\t\t\tdecoy\t\n")
+    with pytest.raises(ValueError, match="empty labels"):
+        _MOD.read_truth(path, meta)
+
+
 def _run_fixture(
     *,
     queries: list[str],

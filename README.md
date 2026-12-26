@@ -8,7 +8,7 @@ Test your tool locally and compare it with established software and AI submissio
 
 ## Choose a category
 
-Open a specification for inputs and outputs. **Coverage** shows how many ranked datasets the kit can install. [Dataset guide and disk space](docs/datasets.md)
+Open a specification for inputs and outputs. **Coverage** shows how many ranked datasets the kit can install. See [download times, disk space and run resources](docs/datasets.md#plan-the-install).
 
 | Category and CLI name | Coverage and metric |
 | --- | --- |
@@ -26,7 +26,11 @@ Open a specification for inputs and outputs. **Coverage** shows how many ranked 
 
 ## Quickstart
 
-Use x86-64 Linux with `curl`, `bwrap` (Bubblewrap) and [Pixi](https://pixi.sh/latest/installation/) 0.72 or later. This example uses **ortholog inference**. Allow about 5 GB for its six ranked datasets. Run commands from the kit root.
+Use x86-64 Linux with `curl`, `taskset`, [Pixi](https://pixi.sh/latest/installation/) 0.72 or later and permission to run Bubblewrap. The project's locked default environment includes Bubblewrap.
+
+Start with **ortholog inference**. Allow **15–25 minutes** to download and prepare its six ranked datasets, a **1.3 GB** transfer and **5 GB** of disk space for data. The included smoke test takes about a minute. It checks that the harness can read inputs, run a tool and score the output.
+
+[Install all nine categories](docs/datasets.md#install-all-nine-categories) to get all 70 ranked datasets. Budget **213.3 GB of source downloads**, **400 GB of free disk** with hardlinks and **14–18 hours** for a sequential install on a fast connection. [Check run times and CPU and RAM needs](docs/datasets.md#plan-a-benchmark-run) before scheduling a full run.
 
 ### 1. Install and verify the data
 
@@ -34,16 +38,20 @@ Use x86-64 Linux with `curl`, `bwrap` (Bubblewrap) and [Pixi](https://pixi.sh/la
 git clone https://github.com/NeLLi-team/biocode-arena.git
 cd biocode-arena
 pixi install --locked -e default -e agent-cpu -e orthologs
-export NBB_AGENT_ENV="$PWD/.pixi/envs/agent-cpu"
-export NBB_DATA="$PWD/data/orthologs"
-pixi run --locked python -m nbb data install orthologs --output data
-pixi run --locked python -m nbb data verify orthologs --output data
+pixi run --locked python -m nbb data install orthologs
+pixi run --locked python -m nbb data verify orthologs
 pixi run --locked python -m nbb doctor orthologs
 ```
 
-Look for `orthologs verified 6/6 ranked IDs`. Check that `doctor` reports `ok` for the Bubblewrap sandbox. The kit prefers `/usr/bin/bwrap` when installed. If the sandbox fails, check for an old `NBB_BWRAP` override and rerun `doctor`.
+Look for `orthologs verified 6/6 ranked IDs` and `ok` for the Bubblewrap sandbox. The kit finds `data/orthologs` and the installed CPU agent automatically. See [setup checks and recovery](docs/datasets.md#setup-checks-and-recovery) if a check fails.
 
-Resource caps need a systemd user session with cgroup v2 memory delegation. If only the caps are unavailable, add `--unenforced` to `nbb check` for local testing.
+Resource caps need a systemd user session with cgroup v2 memory delegation. If only the caps are unavailable, add `--unenforced` to both `nbb doctor` and `nbb check` for local testing. This keeps the sandbox active. Reserve enough memory for the tool and scorer yourself.
+
+The smoke test puts each protein in a separate group, so **zero quality is expected**. Look for six of six core datasets scored. Omit `--core` for a quick check on the development fixture alone.
+
+```bash
+pixi run --locked -e orthologs python -m nbb check orthologs tests/fixtures/orthologs-smoke --core
+```
 
 ### 2. Test your tool
 
@@ -58,7 +66,13 @@ pixi run --locked python -m nbb submission init orthologs my-ortho \
   --budget-h 3 --used-h 2.5 --net api-only --data "public development set" --license MIT
 ```
 
-Run both commands after every edit. The check writes the local scores into `biocode-arena.json`. For `assembly`, `homology`, `msa` and `phylo`, pass `--datasets` with the public subset listed in [Dataset guide](docs/datasets.md#interpret-a-local-report) when creating a submission-checker report.
+First check the tool's input and output on the small development fixture.
+
+```bash
+pixi run --locked -e orthologs python -m nbb check orthologs ~/my-ortho/orthologs
+```
+
+Run both commands below after every edit. The check writes the local scores into `biocode-arena.json`. For `assembly`, `homology`, `msa` and `phylo`, pass `--datasets` with the public subset listed in [Dataset guide](docs/datasets.md#interpret-a-local-report) when creating a submission-checker report.
 
 ```bash
 pixi run --locked -e orthologs python -m nbb check orthologs ~/my-ortho/orthologs \

@@ -297,6 +297,50 @@ def test_install_verify_check_round_trip(bench, monkeypatch, tmp_path) -> None:
     assert public_data.run(verify) != 0
 
 
+def test_reuse_requires_all_pinned_archives(tmp_path: Path) -> None:
+    """Ordinary verification can omit raw data, but reuse must check the cache."""
+    archive = tmp_path / "raw/downloads/input"
+    archive.parent.mkdir(parents=True)
+    archive.write_bytes(b"abc")
+    pins = {
+        "source_urls": ["https://example.test/input?download=1"],
+        "source_sha256": [hf_data.sha256_file(archive)],
+        "source_bytes": [3],
+    }
+    rows = {"one": pins, "two": pins}
+    assert rebuild.check_archives(rows, tmp_path, require_all=True)
+    archive.write_bytes(b"xyz")
+    assert not rebuild.check_archives(rows, tmp_path, require_all=True)
+    archive.unlink()
+    assert rebuild.check_archives(rows, tmp_path)
+    assert not rebuild.check_archives(rows, tmp_path, require_all=True)
+
+
+def test_repeat_install_reuses_only_verified_builds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Repeat installs skip costly work, detect tampering and honor new recipes."""
+    panel = public_data.panels("readmapping")[0]
+    builds = []
+
+    def build(bench: str, recipe: dict, rows: dict, root: Path) -> None:
+        builds.append(bench)
+        fixture_source(bench, recipe, rows, root)
+
+    monkeypatch.setattr(rebuild, "run_recipe", build)
+    monkeypatch.setattr(rebuild, "check_archives", lambda *a, **kw: True)
+    for _ in range(2):
+        rebuild.rebuild_cases(panel.bench, panel.recipe, panel.rows, tmp_path)
+    assert builds == ["readmapping"]
+    changed = {**panel.recipe, "revision": 2}
+    rebuild.rebuild_cases(panel.bench, changed, panel.rows, tmp_path)
+    assert builds == ["readmapping", "readmapping"]
+    (tmp_path / "processed" / panel.bench / panel.cases[0] / "ref.fa").write_text("x")
+    with pytest.raises(ValueError, match="digest mismatch"):
+        rebuild.rebuild_cases(panel.bench, changed, panel.rows, tmp_path)
+    assert len(builds) == 2
+
+
 def test_operator_selection_is_separate(tmp_path, monkeypatch) -> None:
     """An explicit benchmark data root still owns its restricted dataset IDs."""
     public = tmp_path / "public"
@@ -737,18 +781,22 @@ def test_doctor_env_status_supports_binning_cpu_and_variantcalling_happy(
     ok_cuda, msg_cuda = cli._doctor_env_status("binning", "binning", has_cuda=True)
     assert not ok_cuda
     assert "pixi install --locked -e binning" in msg_cuda
-    (envs / "binning-cpu").mkdir(parents=True)
+    (envs / "binning-cpu/bin").mkdir(parents=True)
+    assert not cli._doctor_env_status("binning", "binning", has_cuda=False)[0]
+    (envs / "binning-cpu/bin/python").symlink_to("/usr/bin/true")
     ok_cpu, msg_cpu = cli._doctor_env_status("binning", "binning", has_cuda=False)
     assert ok_cpu
     assert "binning-cpu" in msg_cpu
 
-    (envs / "variantcalling").mkdir(parents=True)
+    (envs / "variantcalling/bin").mkdir(parents=True)
+    (envs / "variantcalling/bin/python").symlink_to("/usr/bin/true")
     ok_vc, msg_vc = cli._doctor_env_status(
         "variantcalling", "variantcalling", has_cuda=False
     )
     assert not ok_vc
     assert "variantcalling-happy" in msg_vc
-    (envs / "variantcalling-happy").mkdir(parents=True)
+    (envs / "variantcalling-happy/bin").mkdir(parents=True)
+    (envs / "variantcalling-happy/bin/python").symlink_to("/usr/bin/true")
     ok_vc2, msg_vc2 = cli._doctor_env_status(
         "variantcalling", "variantcalling", has_cuda=False
     )

@@ -499,6 +499,8 @@ def _build_sig(
 def read_truth(path: Path, meta: TruthMeta) -> dict[str, TruthRow]:
     """Read a 6-column Homology v2 truth.tsv keyed by sequence identifier."""
     rows: dict[str, TruthRow] = {}
+    # The full panel has millions of decoys with the same immutable value.
+    empty_decoy = TruthRow(_build_sig("", "", "", meta, 0), "decoy", "")
     with _open_case_file(path, text=True) as fh:
         header_line = fh.readline()
         if not header_line:
@@ -521,6 +523,9 @@ def read_truth(path: Path, meta: TruthMeta) -> dict[str, TruthRow]:
                 raise ValueError(
                     f"{path} line {line_no}: non-real {kind!r} must have empty labels"
                 )
+            if kind == "decoy" and not acc:
+                rows[ident] = empty_decoy
+                continue
             sig = _build_sig(fam_s, sf_s, fold_s, meta, line_no)
             rows[ident] = TruthRow(sig, kind, acc)
     return rows
