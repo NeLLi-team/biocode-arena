@@ -223,6 +223,8 @@ def test_no_private_website_manuscript_or_agent_leaks():
         "/home/fschulz",
         "/clusterfs/",
         "biocode-arena-downloads.netrc",
+        "biocode-arena-downloads.newlineages.com",
+        "NBB_DOWNLOAD_NETRC",
         "NBB_FULL_NETRC",
         "biocode-arena-bot",
         "bester-agentdash",

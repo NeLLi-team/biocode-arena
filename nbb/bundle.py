@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import argparse
-import base64
 import fcntl
 import gzip
 import hashlib
 import http.client
 import io
 import json
-import netrc
 import os
 import re
 import shutil
@@ -27,8 +25,6 @@ from urllib.request import Request, urlopen
 
 from nbb import distribution
 
-PREVIEW_HOST = "biocode-arena-downloads.newlineages.com"
-PREVIEW_URL = f"https://{PREVIEW_HOST}/data"
 PART_BYTES = 256 * 1024 * 1024
 CHUNK_BYTES = 1024 * 1024
 CATALOG_MAX_BYTES = 64 * 1024 * 1024  # a catalog lists files and parts, not data
@@ -311,27 +307,6 @@ def _open(source: str):
             if urlparse(source).scheme in ("http", "https")
             else source
         )
-        auth = os.environ.get("NBB_DOWNLOAD_NETRC")
-        if (
-            isinstance(request, Request)
-            and request.type == "https"
-            and request.host == PREVIEW_HOST
-        ):
-            if not auth:
-                raise ValueError(
-                    "set NBB_DOWNLOAD_NETRC to the private preview login file"
-                )
-            path = Path(auth).expanduser()
-            if path.stat().st_mode & 0o077:
-                raise ValueError("protect NBB_DOWNLOAD_NETRC with chmod 600")
-            try:
-                username, _, password = netrc.netrc(str(path)).hosts[PREVIEW_HOST]
-            except (netrc.NetrcParseError, KeyError) as error:
-                raise ValueError(f"invalid preview login for {PREVIEW_HOST}") from error
-            encoded = base64.b64encode(f"{username}:{password}".encode()).decode(
-                "ascii"
-            )
-            request.add_unredirected_header("Authorization", f"Basic {encoded}")
         with urlopen(request, timeout=60) as stream:
             yield stream
     elif urlparse(source).scheme:

@@ -2,7 +2,9 @@
 
 [Back to the quickstart](../README.md#quickstart) · [Category specifications](../README.md#choose-a-category)
 
-The public kit installs **70 of 70 ranked datasets** across all nine categories (69 exact reference reproductions plus `homology/mmseqs-1m-v2-1k`, whose public target sample approximates the private-salted official sample). Datasets come either from pinned original upstream sources or from commit-pinned reference files hosted on [DOEJGI/biocode-arena-reference](https://huggingface.co/datasets/DOEJGI/biocode-arena-reference) (downloaded directly over HTTPS with `curl` and verified by SHA-256; no Hugging Face client or account is required). Download [leaderboard results](../README.md#download-results) separately to compare scores.
+The public kit installs **70 of 70 ranked datasets** across all nine categories. It reproduces 69 exactly. For `homology/mmseqs-1m-v2-1k`, the public target sample approximates the one used for the official ranking.
+
+`nbb data install` downloads files from the original providers and a pinned revision of [DOEJGI/biocode-arena-reference on Hugging Face](https://huggingface.co/datasets/DOEJGI/biocode-arena-reference). It uses `curl` and verifies SHA-256 checksums. You do not need an account or a Hugging Face client. [Download leaderboard results](../README.md#download-results) separately to compare scores.
 
 ## Check coverage before installing
 
